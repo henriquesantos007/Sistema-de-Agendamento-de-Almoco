@@ -1,5 +1,6 @@
-from typing import List
+from typing import List, Optional
 
+from source.aplicacao.filtros import EstrategiaFiltro, filtrar
 from source.aplicacao.eventos import (
     EventoRestaurante,
     PublicadorEventosRestaurante,
@@ -45,8 +46,10 @@ class ControladorRestaurante:
             raise RestauranteNaoEncontrado(restaurante_id)
         return restaurante
 
-    def listar_todos(self) -> List[Restaurante]:
-        return self.repositorio.listar_todos()
+    def listar_todos(
+        self, filtro: Optional[EstrategiaFiltro] = None
+    ) -> List[Restaurante]:
+        return filtrar(self.repositorio.listar_todos(), filtro)
 
     def contar(self) -> int:
         return self.repositorio.contar()

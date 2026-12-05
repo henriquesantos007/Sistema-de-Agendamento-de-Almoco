@@ -31,6 +31,8 @@ web, mas essa interface ainda não está implementada; os wireframes em
 - [ADR-0015 — Observer para notificações](./adr/0015-observer-para-notificacoes-de-restaurante.md):
   eventos publicados pelo controlador de restaurantes e observadores de
   notificação e de log.
+- [ADR-0016 — Strategy para filtros de listagem](./adr/0016-strategy-para-filtros-de-listagem.md):
+  critérios intercambiáveis para listar usuários e restaurantes.
 
 O diagrama de classes de projeto e os padrões estão em
 [08-projeto.md](../08-projeto.md).

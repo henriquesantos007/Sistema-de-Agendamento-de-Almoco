@@ -196,3 +196,19 @@ O sistema DEVE permitir ao Administrador desativar um restaurante ativo e ativar
 #### Scenario: Restaurante inexistente
 - **WHEN** o Administrador tenta desativar o restaurante 99, que não existe
 - **THEN** o sistema informa "restaurante nao encontrado: 99"
+
+### Requirement: RF23 — Filtrar restaurantes por status
+O sistema DEVE permitir listar somente os restaurantes de um status (ATIVO, INATIVO ou PENDENTE), mantendo a ordem de cadastro. Sem filtro, a listagem continua trazendo todos os restaurantes (RF09).
+
+**Prioridade:** Desejável
+**Casos de uso:** UC27, UC14
+
+#### Scenario: Listar somente os ativos
+- **GIVEN** os restaurantes 1, 2 e 3 estão cadastrados e o restaurante 2 foi desativado
+- **WHEN** o Administrador lista os restaurantes com status ATIVO
+- **THEN** o sistema exibe exatamente os restaurantes 1 e 3, nesta ordem
+
+#### Scenario: Listar somente os inativos
+- **GIVEN** o restaurante 2, "Sabor da Terra", é o único com status INATIVO
+- **WHEN** o Administrador lista os restaurantes com status INATIVO
+- **THEN** o sistema exibe exatamente "Sabor da Terra"
