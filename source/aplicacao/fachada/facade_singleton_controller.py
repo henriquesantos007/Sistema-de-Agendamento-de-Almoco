@@ -2,6 +2,12 @@ import threading
 from typing import Dict, List, Optional
 
 from source.aplicacao.logger_aplicacao import LoggerAplicacao
+from source.aplicacao.notificacoes import (
+    CaixaNotificacoes,
+    Notificacao,
+    NotificadorGestores,
+    ObservadorLogRestaurante,
+)
 from source.aplicacao.relatorios import Documento, ServicoRelatorioAcesso
 from source.aplicacao.restaurantes import (
     ControladorRestaurante,
@@ -143,6 +149,8 @@ class FacadeSingletonController:
             ValidadorRestaurante(),
             repositorio_usuarios,
         )
+        instancia._caixa_notificacoes = CaixaNotificacoes()
+        cls._inscrever_observadores(instancia, repositorio_usuarios, logger)
         instancia._servico_relatorio_acesso = ServicoRelatorioAcesso(
             repositorio_acessos,
             repositorio_usuarios,
@@ -152,6 +160,18 @@ class FacadeSingletonController:
         instancia._ultima_atualizacao_restaurante = None
 
         return instancia
+
+    @staticmethod
+    def _inscrever_observadores(
+        instancia: "FacadeSingletonController",
+        repositorio_usuarios: RepositorioUsuarios,
+        logger: LoggerAplicacao,
+    ) -> None:
+        eventos = instancia._controlador_restaurante.eventos
+        eventos.inscrever(
+            NotificadorGestores(repositorio_usuarios, instancia._caixa_notificacoes)
+        )
+        eventos.inscrever(ObservadorLogRestaurante(logger))
 
     @staticmethod
     def _exigir_dependencias(*dependencias: object) -> None:
@@ -278,6 +298,10 @@ class FacadeSingletonController:
         if removido and comando is not None and comando.restaurante_id == restaurante_id:
             self._ultima_atualizacao_restaurante = None
         return removido
+
+    def listar_notificacoes(self, usuario_id: int) -> List[Notificacao]:
+        """Notificacoes geradas para o usuario na execucao atual (RF21)."""
+        return self._caixa_notificacoes.listar(usuario_id)
 
     def contar_usuarios(self) -> int:
         return self._controlador_usuario.contar()
