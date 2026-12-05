@@ -171,6 +171,11 @@ O sistema DEVE permitir ao Administrador desativar um restaurante ativo e ativar
 - **WHEN** o Administrador ativa o restaurante 1
 - **THEN** a consulta do restaurante 1 informa o status ATIVO
 
+#### Scenario: Ativar restaurante pendente
+- **GIVEN** o restaurante de id 1 está com status PENDENTE
+- **WHEN** o Administrador ativa o restaurante 1
+- **THEN** a consulta do restaurante 1 informa o status ATIVO
+
 #### Scenario: Transição inválida
 - **GIVEN** o restaurante de id 1 está com status ATIVO
 - **WHEN** o Administrador tenta ativar o restaurante 1
@@ -212,3 +217,8 @@ O sistema DEVE permitir listar somente os restaurantes de um status (ATIVO, INAT
 - **GIVEN** o restaurante 2, "Sabor da Terra", é o único com status INATIVO
 - **WHEN** o Administrador lista os restaurantes com status INATIVO
 - **THEN** o sistema exibe exatamente "Sabor da Terra"
+
+#### Scenario: Listar somente os pendentes
+- **GIVEN** o restaurante 3 está com status PENDENTE e os demais restaurantes têm outros status
+- **WHEN** o Administrador lista os restaurantes com status PENDENTE
+- **THEN** o sistema exibe exatamente o restaurante 3
