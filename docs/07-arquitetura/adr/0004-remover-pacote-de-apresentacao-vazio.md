@@ -1,6 +1,6 @@
 # ADR-0004: Remover o pacote de apresentação vazio
 
-- Status: Aceito
+- Status: Substituído pelo [ADR-0017](./0017-camada-de-apresentacao-cli.md)
 - Data: 2026-10-27
 - Origem: PR #17, merge `41db3aa` (`Chore(arquitetura): Remove módulo apresentação`)
 
