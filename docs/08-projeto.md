@@ -9,6 +9,11 @@ com o Template Method para a geração dos relatórios e o Adapter de logging,
 entregues na Sprint 4. A captura dos acessos e a autenticação ainda não
 existem no código.
 
+> **Projeto final:** o diagrama de classes final, nos quatro níveis do modelo
+> C4 e com uma cor por padrão de projeto, e a descrição de cada padrão (nome,
+> classes e objetivo) estão em [09-projeto-final-c4.md](./09-projeto-final-c4.md).
+> Os diagramas deste documento registram a evolução até a Sprint 5.
+
 ## Diagrama de Classes de Domínio
 
 Este diagrama mostra as entidades do sistema, com seus atributos, operações e relacionamentos. Ele organiza o domínio em quatro partes:
@@ -1137,14 +1142,15 @@ stateDiagram-v2
 ## Padrões de Projeto Utilizados
 
 A tabela lista os padrões presentes no código, com as decisões registradas
-nas ADRs correspondentes.
+nas ADRs correspondentes. A versão com cores e classes completas de cada padrão
+está em [09-projeto-final-c4.md](./09-projeto-final-c4.md).
 
 | Padrão | Situação | Onde foi aplicado | Justificativa |
 |--------|----------|-------------------|---------------|
 | **Abstract Factory** | Implementado | `FabricaRepositorios`, com `FabricaRepositoriosMemoria` e `FabricaRepositoriosArquivo`, em `fabrica_repositorios.py`; a fábrica concreta é escolhida por `escolher_fabrica`, no `main.py`, a partir de `--armazenamento`. Substituiu a fábrica simples anterior, de funções de módulo ([ADR-0009](./07-arquitetura/adr/0009-repository-e-factory-para-entidades-persistidas.md)) | Garante que usuários, restaurantes e acessos usem a mesma família de persistência (memória ou arquivo) e concentra a escolha do armazenamento em um só lugar. |
 | **Factory Method** | Implementado | `FabricaUsuario`, em `source/aplicacao/usuarios/fabrica_usuario.py`, associa cada `Perfil` à função que cria o tipo correspondente; `ControladorUsuario` delega a construção à fábrica. | Separa a criação dos tipos concretos de usuário do fluxo de cadastro e centraliza a seleção pelo perfil. |
 | **Repository** | Implementado | `RepositorioUsuarios`, `RepositorioRestaurantes` e `RepositorioAcessos`, com implementações em memória e arquivo ([ADR-0009](./07-arquitetura/adr/0009-repository-e-factory-para-entidades-persistidas.md)) | Mantém os controladores dependentes dos contratos do domínio, isolando-os dos detalhes de persistência. |
-| **Composite** | Implementado | `ValidadorUsuario` e seus validadores | Agrupa validadores individuais e permite executá-los uniformemente, reunindo os motivos de validação. |
+| **Composite** | Implementado | `ValidadorUsuarioBase` (*Component*), `ValidadorUsuario` (*Composite*, herda da base desde a revisão final) e os validadores concretos (*Leaves*) | Executa várias regras de validação como uma só e reúne todos os motivos de recusa em uma única resposta (NF-USA-01); uma composição pode conter outra. |
 | **Facade** | Implementado | `FacadeSingletonController` | Oferece uma interface única para as operações dos controladores de usuários e restaurantes e para o relatório de acessos. |
 | **Singleton** | Implementado | `FacadeSingletonController.obter_instancia` | Mantém uma instância da fachada por processo e centraliza sua configuração. |
 | **Adapter** | Implementado | `AdaptadorLogging`, em `source/infraestrutura/logs/`, que implementa o contrato `LoggerAplicacao` e delega ao módulo `logging`, convertendo `NivelEvento` nos níveis da biblioteca ([ADR-0010](./07-arquitetura/adr/0010-adapter-para-logging.md)) | Isola a aplicação da API da biblioteca de logging; os logs registram eventos operacionais, não servem de fonte das estatísticas de acesso. |
