@@ -54,6 +54,13 @@ class ControladorRestaurante:
         restaurante.atualizar_dados(dados_validos)
         return self.repositorio.atualizar(restaurante)
 
+    def regravar(self, restaurante: Restaurante) -> Restaurante:
+        """Persiste um restaurante cujo estado foi restaurado (desfazimento).
+
+        Nao valida os dados: o estado restaurado ja foi aceito antes.
+        """
+        return self.repositorio.atualizar(restaurante)
+
     def remover(self, restaurante_id: int) -> bool:
         if self.repositorio.buscar_por_id(restaurante_id) is None:
             return False
