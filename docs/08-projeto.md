@@ -700,26 +700,41 @@ classDiagram
 
     class FacadeSingletonController {
         <<facade>>
-        -_ultimo_comando_desfazivel: Optional~Comando~
+        -_invocador: InvocadorComandos
         +atualizar_usuario(usuario_id, dados) Usuario
         +desfazer_ultima_atualizacao_usuario(): boolean
     }
 
+    class InvocadorComandos {
+        <<Invoker>>
+        +executar(comando)
+        +desfazer_ultimo(chave) boolean
+    }
+
+    class ZeladorMementos {
+        <<Caretaker>>
+        +guardar(comando, memento)
+        +consultar(chave)
+        +descartar(chave)
+    }
+
     class Comando {
         <<interface abstrata>>
-        +executar() Usuario
-        +desfazer() Usuario
+        +executar()
+    }
+
+    class ComandoDesfazivel {
+        <<interface abstrata>>
+        +capturar_memento() UsuarioMemento
+        +desfazer(memento) Usuario
     }
 
     class ComandoAtualizarUsuario {
         -controlador: ControladorUsuario
-        -repositorio: RepositorioUsuarios
-        -_id_usuario: int
-        -memento: Optional~UsuarioMemento~
-        -usuario_alvo: Optional~Usuario~
-        +usuario_id: int
+        -usuario_id: int
+        -dados_novos: DadosUsuario
         +executar() Usuario
-        +desfazer() Usuario
+        +desfazer(memento) Usuario
     }
 
     class UsuarioMemento {
@@ -729,17 +744,18 @@ classDiagram
         -_estado_para(tipo_destino, id_destino) dict
     }
 
-    FacadeSingletonController "1" *-- "0..1" Comando : Invocador, retém único comando
-    Comando <|.. ComandoAtualizarUsuario
-    ComandoAtualizarUsuario --> ControladorUsuario : delega a atualização
-    ComandoAtualizarUsuario --> RepositorioUsuarios : consulta e persiste restauração
-    ComandoAtualizarUsuario "1" --> "0..1" Usuario : mantém referência do alvo
-    ComandoAtualizarUsuario "1" *-- "0..1" UsuarioMemento : Caretaker do snapshot
+    FacadeSingletonController --> InvocadorComandos : entrega cada escrita
+    InvocadorComandos ..> Comando : executa
+    InvocadorComandos --> ZeladorMementos
+    ZeladorMementos o-- UsuarioMemento : guarda
+    Comando <|-- ComandoDesfazivel
+    ComandoDesfazivel <|.. ComandoAtualizarUsuario
+    ComandoAtualizarUsuario --> ControladorUsuario : delega atualizar, buscar e regravar
     Usuario ..> UsuarioMemento : cria/restaura (Originator)
-    
-    note for FacadeSingletonController "Invocador; retém somente _ultimo_comando_desfazivel e limpa a referência após desfazer com sucesso."
-    note for Comando "Interface abstrata da camada de aplicação para encapsular a operação de atualização e permitir seu desfazimento."
-    note for ComandoAtualizarUsuario "Command concreto e Caretaker: delega ao ControladorUsuario e mantém o Memento necessário para desfazer."
+
+    note for FacadeSingletonController "Cliente do Command: cria um comando para cada escrita e o entrega ao InvocadorComandos (ADR-0018)."
+    note for Comando "Interface da camada de aplicação; as atualizações implementam ComandoDesfazivel."
+    note for ComandoAtualizarUsuario "Command concreto: não guarda o usuário nem o memento; para desfazer, busca o usuário pelo id e recebe o memento do zelador."
     note for UsuarioMemento "Guarda uma cópia profunda e associa o snapshot ao tipo e ID de origem; o acesso interno devolve uma cópia."
     note for PoliticaCredenciais "Módulo politica_credenciais.py, composto por funções sem instanciação. Login: não vazio, até 12 caracteres e sem números. Senha (política padrão do AWS IAM): de 8 a 128 caracteres, ao menos 3 dos 4 tipos (maiúsculas, minúsculas, números e especiais) e diferente do login e do e-mail."
     note for ErroValidacaoCampo "Herda de ValueError. Guarda todos os motivos da recusa."
