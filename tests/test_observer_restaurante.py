@@ -219,13 +219,34 @@ def test_fachada_deve_notificar_o_gestor_e_registrar_no_log(fachada):
 
 
 def test_remocao_recusada_por_gestor_nao_deve_notificar(fachada):
-    fachada, _ = fachada
+    fachada, logger = fachada
     fachada.cadastrar_restaurante(dados())
     gestor = fachada.cadastrar_usuario(dados_gestor(1, "carlos"))
 
     with pytest.raises(RestauranteVinculado):
         fachada.remover_restaurante(1)
 
+    assert fachada.listar_notificacoes(gestor.id) == []
+    assert [
+        evento for evento, _, _ in logger.eventos
+        if evento == "restaurante_removido"
+    ] == []
+
+
+def test_remocao_bem_sucedida_registra_evento_sem_notificar_gestores(fachada):
+    fachada, logger = fachada
+    fachada.cadastrar_restaurante(dados())
+    fachada.cadastrar_restaurante(dados("Sabor da Terra"))
+    gestor = fachada.cadastrar_usuario(dados_gestor(2, "dora"))
+
+    assert fachada.remover_restaurante(1) is True
+
+    eventos_remocao = [
+        (evento, detalhes)
+        for evento, detalhes, _ in logger.eventos
+        if evento == "restaurante_removido"
+    ]
+    assert eventos_remocao == [("restaurante_removido", "restaurante_id=1")]
     assert fachada.listar_notificacoes(gestor.id) == []
 
 
