@@ -19,6 +19,9 @@ from source.aplicacao.usuarios.validador_usuario import (
     ValidadorUsuario,
 )
 from source.aplicacao.comandos.comando import Comando
+from source.aplicacao.comandos.comando_atualizar_restaurante import (
+    ComandoAtualizarRestaurante,
+)
 from source.aplicacao.comandos.comando_atualizar_usuario import ComandoAtualizarUsuario
 from source.dominio.acessos import RepositorioAcessos
 from source.dominio.restaurantes import (
@@ -37,6 +40,7 @@ class FacadeSingletonController:
     _trava = threading.Lock()
 
     _ultimo_comando_desfazivel: Optional[Comando]
+    _ultima_atualizacao_restaurante: Optional[ComandoAtualizarRestaurante]
 
     def __new__(cls, *args, **kwargs):
         raise TypeError(
@@ -145,7 +149,8 @@ class FacadeSingletonController:
             logger,
         )
         instancia._ultimo_comando_desfazivel = None
-        
+        instancia._ultima_atualizacao_restaurante = None
+
         return instancia
 
     @staticmethod
@@ -239,10 +244,34 @@ class FacadeSingletonController:
         restaurante_id: int,
         dados: DadosRestaurante,
     ) -> Restaurante:
-        return self._controlador_restaurante.atualizar(restaurante_id, dados)
+        comando = ComandoAtualizarRestaurante(
+            self._controlador_restaurante, restaurante_id, dados
+        )
+        restaurante_atualizado = comando.executar()
+        # So uma atualizacao concluida com sucesso fica disponivel para desfazer.
+        self._ultima_atualizacao_restaurante = comando
+        return restaurante_atualizado
+
+    def desfazer_ultima_atualizacao_restaurante(self) -> bool:
+        """Desfaz a ultima atualizacao de restaurante (RF19).
+
+        Retorna False quando nao ha atualizacao disponivel. Se a persistencia
+        falhar, o comando e mantido para permitir nova tentativa.
+        """
+        comando = self._ultima_atualizacao_restaurante
+        if comando is None:
+            return False
+
+        comando.desfazer()
+        self._ultima_atualizacao_restaurante = None
+        return True
 
     def remover_restaurante(self, restaurante_id: int) -> bool:
-        return self._controlador_restaurante.remover(restaurante_id)
+        removido = self._controlador_restaurante.remover(restaurante_id)
+        comando = self._ultima_atualizacao_restaurante
+        if removido and comando is not None and comando.restaurante_id == restaurante_id:
+            self._ultima_atualizacao_restaurante = None
+        return removido
 
     def contar_usuarios(self) -> int:
         return self._controlador_usuario.contar()

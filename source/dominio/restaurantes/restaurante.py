@@ -2,7 +2,9 @@ from datetime import datetime, time
 from enum import Enum
 from typing import Optional
 
+from source.dominio.memento import OriginadorMemento
 from source.dominio.restaurantes.dados_restaurante import DadosRestaurante
+from source.dominio.restaurantes.memento import RestauranteMemento
 
 
 class StatusRestaurante(Enum):
@@ -11,7 +13,9 @@ class StatusRestaurante(Enum):
     PENDENTE = "PENDENTE"
 
 
-class Restaurante:
+class Restaurante(OriginadorMemento):
+    _classe_memento = RestauranteMemento
+
     def __init__(self, dados: DadosRestaurante) -> None:
         self.id: Optional[int] = None
         self.nome: str

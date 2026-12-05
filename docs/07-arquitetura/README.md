@@ -23,6 +23,9 @@ web, mas essa interface ainda não está implementada; os wireframes em
 - [ADR-0012 — Command e Memento para desfazer atualização](./adr/0012-command-e-memento-para-desfazer.md):
   decisão de encapsular a atualização de usuário e preservar seu estado
   anterior para permitir reverter a última alteração.
+- [ADR-0013 — Desfazer atualização de restaurante](./adr/0013-desfazer-atualizacao-de-restaurante.md):
+  extensão de Command e Memento para a nova entidade, com o Memento extraído
+  para uma base comum do domínio.
 
 O diagrama de classes de projeto e os padrões estão em
 [08-projeto.md](../08-projeto.md).
