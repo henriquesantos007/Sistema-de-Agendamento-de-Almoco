@@ -26,6 +26,8 @@ web, mas essa interface ainda não está implementada; os wireframes em
 - [ADR-0013 — Desfazer atualização de restaurante](./adr/0013-desfazer-atualizacao-de-restaurante.md):
   extensão de Command e Memento para a nova entidade, com o Memento extraído
   para uma base comum do domínio.
+- [ADR-0014 — State para o status do restaurante](./adr/0014-state-para-status-do-restaurante.md):
+  ativação e desativação com as regras de cada status em classes de estado.
 
 O diagrama de classes de projeto e os padrões estão em
 [08-projeto.md](../08-projeto.md).
