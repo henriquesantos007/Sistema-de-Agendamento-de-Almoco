@@ -2,7 +2,6 @@ import os
 import pickle
 from pathlib import Path
 from typing import Union
-import copy
 
 from source.dominio.usuarios.excecoes import ErroPersistencia
 from source.dominio.usuarios.usuario import Usuario
@@ -112,16 +111,13 @@ class RepositorioUsuariosArquivo(RepositorioUsuariosMemoria):
             pass
 
     def atualizar(self, usuario_atualizado: Usuario) -> Usuario:
-        usuario_antigo = self.buscar_por_id(usuario_atualizado.id)
-        # Cria uma cópia profunda para poder reverter a RAM se o disco falhar
-        estado_seguro = copy.deepcopy(usuario_antigo) if usuario_antigo else None
-        
         super().atualizar(usuario_atualizado)
         try:
             self._salvar()
         except ErroPersistencia:
-            if estado_seguro:
-                super().atualizar(estado_seguro) # Rollback
+            # A entidade pode ter sido alterada no lugar: o estado confiavel e
+            # o do arquivo, entao a memoria volta a ele.
+            self._carregar()
             raise
         return usuario_atualizado
 

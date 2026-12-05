@@ -1,4 +1,3 @@
-from copy import deepcopy
 from typing import List, Optional
 
 from source.aplicacao.filtros import EstrategiaFiltro, filtrar
@@ -65,22 +64,21 @@ class ControladorUsuario:
         if erros:
             raise ValueError(f"Erros de validação: {', '.join(erros)}")
             
-        # Persiste uma cópia para que falhas de armazenamento não alterem a
-        # entidade atualmente mantida pelo repositório.
-        usuario_atualizado = deepcopy(usuario_existente)
-        usuario_atualizado.nome = dados_atualizados.nome
-        usuario_atualizado.email = dados_atualizados.email
-        usuario_atualizado.senha = (
-            usuario_existente.senha
-            if dados_atualizados.senha == usuario_existente.senha
-            else gerar_hash_senha(dados_atualizados.senha)
-        )
-        usuario_atualizado.login = (dados_atualizados.login or "").strip()
-        usuario_atualizado.telefone = normalizar_telefone(
-            dados_atualizados.telefone
-        )
+        # Atualiza a entidade no lugar. Para desfazer, a fachada guarda antes
+        # um memento (ADR-0018); se a gravacao falhar, o repositorio volta ao
+        # estado gravado.
+        usuario_existente.nome = dados_atualizados.nome
+        usuario_existente.email = dados_atualizados.email
+        if dados_atualizados.senha != usuario_existente.senha:
+            usuario_existente.senha = gerar_hash_senha(dados_atualizados.senha)
+        usuario_existente.login = (dados_atualizados.login or "").strip()
+        usuario_existente.telefone = normalizar_telefone(dados_atualizados.telefone)
 
-        return self.repositorio.atualizar(usuario_atualizado)
+        return self.repositorio.atualizar(usuario_existente)
+
+    def regravar(self, usuario: Usuario) -> Usuario:
+        """Persiste um usuario cujo estado foi restaurado (desfazimento)."""
+        return self.repositorio.atualizar(usuario)
 
     def remover(self, id_usuario: int):
         self.buscar_por_id(id_usuario)
