@@ -37,4 +37,6 @@ web, mas essa interface ainda não está implementada; os wireframes em
   menus e demonstração separados da composição do `main.py`.
 
 O diagrama de classes de projeto e os padrões estão em
-[08-projeto.md](../08-projeto.md).
+[08-projeto.md](../08-projeto.md). O modelo C4 final, com uma cor por padrão e
+o diagrama de classes final, está em
+[09-projeto-final-c4.md](../09-projeto-final-c4.md).
