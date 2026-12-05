@@ -16,7 +16,7 @@ flowchart TB
 
     subgraph Aplicacao["Aplicação — source/aplicacao"]
         Facade["FacadeSingletonController<br/>Facade + Singleton"]
-        Comandos["Comando e ComandoAtualizarUsuario<br/>Command"]
+        Comandos["InvocadorComandos, ZeladorMementos<br/>e comandos — Command"]
         CUsuario["ControladorUsuario"]
         CRestaurante["ControladorRestaurante"]
         VUsuario["Validadores de usuário"]
@@ -89,7 +89,7 @@ flowchart TB
 |---|---|---|
 | `main.py` | Ler opções de execução, escolher a fábrica concreta de repositórios, criar o Adapter de logging, obter a fachada e iniciar a CLI. | Aplicação, apresentação e infraestrutura. |
 | Apresentação (`source/apresentacao/cli`) | Exibir os menus e a demonstração, ler e validar o que é digitado, escolher as estratégias de filtro e mostrar recusas e falhas de persistência sem encerrar o programa. | Aplicação (fachada) e domínio; nunca infraestrutura. |
-| Aplicação | Validar e coordenar casos de uso; a fachada constrói os controladores e o serviço de relatórios de acesso, expõe as operações e atua como invocadora/zeladora do último comando desfazível; comandos encapsulam operações reversíveis; controladores aplicam regras de aplicação; define o contrato de logging. | Contratos e entidades do domínio. |
+| Aplicação | Validar e coordenar casos de uso; a fachada constrói os controladores e o serviço de relatórios de acesso, expõe as operações e entrega cada escrita, como comando, ao `InvocadorComandos`; o `ZeladorMementos` guarda o memento da última atualização de cada entidade; controladores aplicam regras de aplicação; define o contrato de logging. | Contratos e entidades do domínio. |
 | Domínio | Definir `Usuario`, perfis, `UsuarioMemento`, `Restaurante`, `RegistroAcesso`, dados de domínio, exceções e contratos de repositório. | Biblioteca padrão e outros elementos do domínio. |
 | Infraestrutura | Implementar repositórios em memória e em arquivo, as fábricas de repositórios e o Adapter de logging. | Contratos e entidades do domínio; contrato de logging da aplicação. |
 
@@ -120,18 +120,17 @@ e não podem substituí-los silenciosamente.
 - **Consulta:** a fachada encaminha `buscar_usuario(id)` ao controlador, que
   delega `buscar_por_id(id)` ao contrato `RepositorioUsuarios`. Um ID ausente
   é informado como usuário não encontrado.
-- **Atualização:** a fachada instancia e executa `ComandoAtualizarUsuario`, que
-  solicita um `UsuarioMemento` do estado atual antes de delegar a operação ao
-  controlador. O controlador localiza o usuário, valida os dados com
+- **Atualização:** a fachada cria um `ComandoAtualizarUsuario` e o entrega ao
+  `InvocadorComandos`, que pede ao comando um `UsuarioMemento` do estado atual
+  antes de executá-lo ([ADR-0018](./adr/0018-command-em-toda-a-fachada.md)). O controlador localiza o usuário, valida os dados com
   `id_ignorado` para excluir o próprio registro das verificações de unicidade,
   aplica os campos editáveis e delega a gravação ao repositório. Concluída a
-  gravação, a fachada armazena o comando como a última atualização desfazível.
+  gravação, o invocador entrega o comando e o memento ao `ZeladorMementos`.
   O ID, o perfil e os dados específicos do perfil permanecem inalterados.
-- **Desfazer atualização:** a fachada verifica se há um comando desfazível
-  armazenado em memória e chama `desfazer()`. O comando restaura o estado
-  anterior da entidade a partir do `UsuarioMemento`, solicita a gravação ao
-  `RepositorioUsuarios` e, após o sucesso da persistência, a fachada descarta
-  o histórico consumido. Os detalhes de projeto estão em
+- **Desfazer atualização:** o invocador consulta o `ZeladorMementos` e chama
+  `desfazer(memento)`. O comando busca o usuário pelo id, restaura o estado a
+  partir do `UsuarioMemento` e pede ao controlador que o grave; só depois do
+  sucesso o zelador descarta a entrada. Os detalhes de projeto estão em
   [08-projeto.md](../08-projeto.md) e na
   [ADR-0012](./adr/0012-command-e-memento-para-desfazer.md).
 - **Remoção:** o controlador confirma a existência do ID antes de solicitar
