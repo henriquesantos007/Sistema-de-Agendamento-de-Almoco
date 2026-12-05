@@ -1,6 +1,7 @@
 import threading
 from typing import Dict, List, Optional
 
+from source.aplicacao.filtros import EstrategiaFiltro
 from source.aplicacao.logger_aplicacao import LoggerAplicacao
 from source.aplicacao.notificacoes import (
     CaixaNotificacoes,
@@ -202,8 +203,10 @@ class FacadeSingletonController:
     def cadastrar_usuario(self, dados: DadosUsuario) -> Usuario:
         return self._controlador_usuario.cadastrar(dados)
 
-    def listar_usuarios(self) -> List[Usuario]:
-        return self._controlador_usuario.listar_todos()
+    def listar_usuarios(
+        self, filtro: Optional[EstrategiaFiltro] = None
+    ) -> List[Usuario]:
+        return self._controlador_usuario.listar_todos(filtro)
 
     def buscar_usuario(self, usuario_id: int) -> Usuario:
         return self._controlador_usuario.buscar_por_id(usuario_id)
@@ -256,8 +259,10 @@ class FacadeSingletonController:
     def buscar_restaurante(self, restaurante_id: int) -> Restaurante:
         return self._controlador_restaurante.buscar_por_id(restaurante_id)
 
-    def listar_restaurantes(self) -> List[Restaurante]:
-        return self._controlador_restaurante.listar_todos()
+    def listar_restaurantes(
+        self, filtro: Optional[EstrategiaFiltro] = None
+    ) -> List[Restaurante]:
+        return self._controlador_restaurante.listar_todos(filtro)
 
     def atualizar_restaurante(
         self,
