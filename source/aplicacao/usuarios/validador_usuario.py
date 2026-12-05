@@ -121,8 +121,15 @@ class ValidadorSenha(ValidadorUsuarioBase):
             return list(erro.motivos)
         return []
 
-class ValidadorUsuario:
-    def __init__(self, validadores):
+class ValidadorUsuario(ValidadorUsuarioBase):
+    """Composite: agrega validadores e é, ele mesmo, um validador.
+
+    Como compartilha a interface de ``ValidadorUsuarioBase``, um
+    ``ValidadorUsuario`` pode conter outro, e o cliente trata folhas e
+    composições da mesma forma.
+    """
+
+    def __init__(self, validadores: List[ValidadorUsuarioBase]) -> None:
         self.validadores = validadores
 
     def validar(self, dados, repositorio, id_ignorado: int = None) -> List[str]:
