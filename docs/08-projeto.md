@@ -729,7 +729,7 @@ classDiagram
         -_estado_para(tipo_destino, id_destino) dict
     }
 
-    FacadeSingletonController "1" *-- "0..1" Comando : Invocador; retém único comando
+    FacadeSingletonController "1" *-- "0..1" Comando : Invocador, retém único comando
     Comando <|.. ComandoAtualizarUsuario
     ComandoAtualizarUsuario --> ControladorUsuario : delega a atualização
     ComandoAtualizarUsuario --> RepositorioUsuarios : consulta e persiste restauração
