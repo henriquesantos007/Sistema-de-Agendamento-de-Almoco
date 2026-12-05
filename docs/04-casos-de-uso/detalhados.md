@@ -15,11 +15,10 @@ regras de [usuários](../../openspec/specs/usuarios/spec.md) e
 [segurança](../../openspec/specs/rnf/seguranca/spec.md),
 [usabilidade](../../openspec/specs/rnf/usabilidade/spec.md) e
 [confiabilidade](../../openspec/specs/rnf/confiabilidade/spec.md). As telas
-descritas são conceituais. A CLI de `main.py` demonstra cadastro, atualização,
-desfazimento e remoção de usuários, cadastro e remoção de restaurantes e o
-relatório final;
-a consulta individual e a atualização de restaurantes são operações da
-fachada, mas não são exercitadas pelo cenário da CLI.
+descritas são conceituais. A CLI (`source/apresentacao/cli/`) oferece menus
+para todas as operações de usuários e restaurantes, inclusive desfazer,
+ativar e desativar, filtrar e consultar notificações, e o roteiro de
+demonstração executado ao iniciar o `main.py` percorre esses fluxos.
 
 ## UC05 — Cadastrar Usuário
 
@@ -187,3 +186,28 @@ Requisito relacionado: RF18, especificado em [usuários](../../openspec/specs/us
 - **2a. Restaurante inexistente:** o sistema recusa a operação e informa que o identificador não foi encontrado.
 - **3a. Há gestores vinculados:** o sistema recusa a remoção, informa que há gestores associados e preserva o restaurante.
 - **4a. Falha de persistência:** o sistema informa a falha, descarta a operação e preserva o estado anterior.
+
+## UC24 — Desfazer Atualização de Restaurante
+
+Requisito relacionado: RF19, especificado em [restaurantes](../../openspec/specs/restaurantes/spec.md).
+
+| Campo | Descrição |
+|---|---|
+| Ator principal | Administrador |
+| Objetivo | Desfazer a atualização de restaurante concluída com sucesso mais recentemente durante a execução atual. |
+| Precondições | A sessão de execução atual do sistema está ativa. |
+| Pós-condições | O estado do restaurante imediatamente anterior à última atualização válida é restaurado e persistido, com o mesmo identificador e a mesma data de cadastro. A única atualização de restaurante disponível para desfazer é consumida. |
+
+### Fluxo principal
+
+1. O Administrador solicita o desfazimento da última atualização de restaurante.
+2. A fachada obtém o `ComandoAtualizarRestaurante` da atualização mais recente.
+3. O comando restaura o restaurante a partir do `RestauranteMemento` capturado antes da atualização.
+4. O `ControladorRestaurante` persiste o estado restaurado no repositório.
+5. A fachada descarta o comando e o sistema confirma o sucesso.
+
+### Fluxos alternativos e de exceção
+
+- **2a. Não existe atualização disponível:** o sistema informa "Aviso: Não há atualização de restaurante disponível para desfazer." e não altera restaurantes.
+- **2b. Restaurante atualizado foi removido depois (UC16):** a remoção descarta o comando; o sistema segue o fluxo 2a.
+- **4a. Falha ao persistir a restauração:** o sistema informa a falha, o repositório mantém o estado atualizado e o comando continua disponível para nova tentativa.

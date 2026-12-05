@@ -1,7 +1,14 @@
 import threading
 from typing import Dict, List, Optional
 
+from source.aplicacao.filtros import EstrategiaFiltro
 from source.aplicacao.logger_aplicacao import LoggerAplicacao
+from source.aplicacao.notificacoes import (
+    CaixaNotificacoes,
+    Notificacao,
+    NotificadorGestores,
+    ObservadorLogRestaurante,
+)
 from source.aplicacao.relatorios import Documento, ServicoRelatorioAcesso
 from source.aplicacao.restaurantes import (
     ControladorRestaurante,
@@ -19,6 +26,9 @@ from source.aplicacao.usuarios.validador_usuario import (
     ValidadorUsuario,
 )
 from source.aplicacao.comandos.comando import Comando
+from source.aplicacao.comandos.comando_atualizar_restaurante import (
+    ComandoAtualizarRestaurante,
+)
 from source.aplicacao.comandos.comando_atualizar_usuario import ComandoAtualizarUsuario
 from source.dominio.acessos import RepositorioAcessos
 from source.dominio.restaurantes import (
@@ -37,6 +47,7 @@ class FacadeSingletonController:
     _trava = threading.Lock()
 
     _ultimo_comando_desfazivel: Optional[Comando]
+    _ultima_atualizacao_restaurante: Optional[ComandoAtualizarRestaurante]
 
     def __new__(cls, *args, **kwargs):
         raise TypeError(
@@ -139,14 +150,29 @@ class FacadeSingletonController:
             ValidadorRestaurante(),
             repositorio_usuarios,
         )
+        instancia._caixa_notificacoes = CaixaNotificacoes()
+        cls._inscrever_observadores(instancia, repositorio_usuarios, logger)
         instancia._servico_relatorio_acesso = ServicoRelatorioAcesso(
             repositorio_acessos,
             repositorio_usuarios,
             logger,
         )
         instancia._ultimo_comando_desfazivel = None
-        
+        instancia._ultima_atualizacao_restaurante = None
+
         return instancia
+
+    @staticmethod
+    def _inscrever_observadores(
+        instancia: "FacadeSingletonController",
+        repositorio_usuarios: RepositorioUsuarios,
+        logger: LoggerAplicacao,
+    ) -> None:
+        eventos = instancia._controlador_restaurante.eventos
+        eventos.inscrever(
+            NotificadorGestores(repositorio_usuarios, instancia._caixa_notificacoes)
+        )
+        eventos.inscrever(ObservadorLogRestaurante(logger))
 
     @staticmethod
     def _exigir_dependencias(*dependencias: object) -> None:
@@ -177,8 +203,10 @@ class FacadeSingletonController:
     def cadastrar_usuario(self, dados: DadosUsuario) -> Usuario:
         return self._controlador_usuario.cadastrar(dados)
 
-    def listar_usuarios(self) -> List[Usuario]:
-        return self._controlador_usuario.listar_todos()
+    def listar_usuarios(
+        self, filtro: Optional[EstrategiaFiltro] = None
+    ) -> List[Usuario]:
+        return self._controlador_usuario.listar_todos(filtro)
 
     def buscar_usuario(self, usuario_id: int) -> Usuario:
         return self._controlador_usuario.buscar_por_id(usuario_id)
@@ -231,18 +259,54 @@ class FacadeSingletonController:
     def buscar_restaurante(self, restaurante_id: int) -> Restaurante:
         return self._controlador_restaurante.buscar_por_id(restaurante_id)
 
-    def listar_restaurantes(self) -> List[Restaurante]:
-        return self._controlador_restaurante.listar_todos()
+    def listar_restaurantes(
+        self, filtro: Optional[EstrategiaFiltro] = None
+    ) -> List[Restaurante]:
+        return self._controlador_restaurante.listar_todos(filtro)
 
     def atualizar_restaurante(
         self,
         restaurante_id: int,
         dados: DadosRestaurante,
     ) -> Restaurante:
-        return self._controlador_restaurante.atualizar(restaurante_id, dados)
+        comando = ComandoAtualizarRestaurante(
+            self._controlador_restaurante, restaurante_id, dados
+        )
+        restaurante_atualizado = comando.executar()
+        # So uma atualizacao concluida com sucesso fica disponivel para desfazer.
+        self._ultima_atualizacao_restaurante = comando
+        return restaurante_atualizado
+
+    def desfazer_ultima_atualizacao_restaurante(self) -> bool:
+        """Desfaz a ultima atualizacao de restaurante (RF19).
+
+        Retorna False quando nao ha atualizacao disponivel. Se a persistencia
+        falhar, o comando e mantido para permitir nova tentativa.
+        """
+        comando = self._ultima_atualizacao_restaurante
+        if comando is None:
+            return False
+
+        comando.desfazer()
+        self._ultima_atualizacao_restaurante = None
+        return True
+
+    def ativar_restaurante(self, restaurante_id: int) -> Restaurante:
+        return self._controlador_restaurante.ativar(restaurante_id)
+
+    def desativar_restaurante(self, restaurante_id: int) -> Restaurante:
+        return self._controlador_restaurante.desativar(restaurante_id)
 
     def remover_restaurante(self, restaurante_id: int) -> bool:
-        return self._controlador_restaurante.remover(restaurante_id)
+        removido = self._controlador_restaurante.remover(restaurante_id)
+        comando = self._ultima_atualizacao_restaurante
+        if removido and comando is not None and comando.restaurante_id == restaurante_id:
+            self._ultima_atualizacao_restaurante = None
+        return removido
+
+    def listar_notificacoes(self, usuario_id: int) -> List[Notificacao]:
+        """Notificacoes geradas para o usuario na execucao atual (RF21)."""
+        return self._caixa_notificacoes.listar(usuario_id)
 
     def contar_usuarios(self) -> int:
         return self._controlador_usuario.contar()

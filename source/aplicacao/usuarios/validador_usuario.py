@@ -4,6 +4,7 @@ from typing import List
 
 from source.dominio.usuarios.excecoes import LoginInvalido, SenhaInvalida
 from source.dominio.usuarios.perfil import Perfil
+from source.dominio.usuarios.usuario import GestorRestaurante
 from source.dominio.usuarios.politica_credenciais import (
     validar_login,
     validar_senha,
@@ -92,10 +93,31 @@ class ValidadorGestorRestaurante(ValidadorUsuarioBase):
 
         if dados.restaurante_id is None:
             erros.append("restaurante e obrigatorio para gestor")
-        elif self.repositorio_restaurantes.buscar_por_id(dados.restaurante_id) is None:
+            return erros
+
+        restaurante = self.repositorio_restaurantes.buscar_por_id(dados.restaurante_id)
+        if restaurante is None:
             erros.append("restaurante nao encontrado")
+        elif not restaurante.aceita_gestor() and not self._mantem_vinculo(
+            dados, repositorio, id_ignorado
+        ):
+            # Regra do State: so restaurante ativo recebe um novo gestor (RF20).
+            erros.append(
+                f"restaurante {restaurante.status.value.lower()} nao aceita gestor"
+            )
 
         return erros
+
+    @staticmethod
+    def _mantem_vinculo(dados, repositorio, id_ignorado) -> bool:
+        """Na atualizacao, o gestor ja vinculado mantem o vinculo existente."""
+        if id_ignorado is None:
+            return False
+        existente = repositorio.buscar_por_id(id_ignorado)
+        return (
+            isinstance(existente, GestorRestaurante)
+            and existente.restaurante_id == dados.restaurante_id
+        )
 
 class ValidadorLogin(ValidadorUsuarioBase):
     def validar(self, dados, repositorio, id_ignorado: int = None) -> List[str]:
@@ -121,8 +143,15 @@ class ValidadorSenha(ValidadorUsuarioBase):
             return list(erro.motivos)
         return []
 
-class ValidadorUsuario:
-    def __init__(self, validadores):
+class ValidadorUsuario(ValidadorUsuarioBase):
+    """Composite: agrega validadores e é, ele mesmo, um validador.
+
+    Como compartilha a interface de ``ValidadorUsuarioBase``, um
+    ``ValidadorUsuario`` pode conter outro, e o cliente trata folhas e
+    composições da mesma forma.
+    """
+
+    def __init__(self, validadores: List[ValidadorUsuarioBase]) -> None:
         self.validadores = validadores
 
     def validar(self, dados, repositorio, id_ignorado: int = None) -> List[str]:

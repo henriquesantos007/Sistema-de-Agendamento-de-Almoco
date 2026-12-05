@@ -9,6 +9,11 @@ com o Template Method para a geração dos relatórios e o Adapter de logging,
 entregues na Sprint 4. A captura dos acessos e a autenticação ainda não
 existem no código.
 
+> **Projeto final:** o diagrama de classes final, nos quatro níveis do modelo
+> C4 e com uma cor por padrão de projeto, e a descrição de cada padrão (nome,
+> classes e objetivo) estão em [09-projeto-final-c4.md](./09-projeto-final-c4.md).
+> Os diagramas deste documento registram a evolução até a Sprint 5.
+
 ## Diagrama de Classes de Domínio
 
 Este diagrama mostra as entidades do sistema, com seus atributos, operações e relacionamentos. Ele organiza o domínio em quatro partes:
@@ -724,7 +729,7 @@ classDiagram
         -_estado_para(tipo_destino, id_destino) dict
     }
 
-    FacadeSingletonController "1" *-- "0..1" Comando : Invocador; retém único comando
+    FacadeSingletonController "1" *-- "0..1" Comando : Invocador, retém único comando
     Comando <|.. ComandoAtualizarUsuario
     ComandoAtualizarUsuario --> ControladorUsuario : delega a atualização
     ComandoAtualizarUsuario --> RepositorioUsuarios : consulta e persiste restauração
@@ -1137,17 +1142,21 @@ stateDiagram-v2
 ## Padrões de Projeto Utilizados
 
 A tabela lista os padrões presentes no código, com as decisões registradas
-nas ADRs correspondentes.
+nas ADRs correspondentes. A versão com cores e classes completas de cada padrão
+está em [09-projeto-final-c4.md](./09-projeto-final-c4.md).
 
 | Padrão | Situação | Onde foi aplicado | Justificativa |
 |--------|----------|-------------------|---------------|
 | **Abstract Factory** | Implementado | `FabricaRepositorios`, com `FabricaRepositoriosMemoria` e `FabricaRepositoriosArquivo`, em `fabrica_repositorios.py`; a fábrica concreta é escolhida por `escolher_fabrica`, no `main.py`, a partir de `--armazenamento`. Substituiu a fábrica simples anterior, de funções de módulo ([ADR-0009](./07-arquitetura/adr/0009-repository-e-factory-para-entidades-persistidas.md)) | Garante que usuários, restaurantes e acessos usem a mesma família de persistência (memória ou arquivo) e concentra a escolha do armazenamento em um só lugar. |
 | **Factory Method** | Implementado | `FabricaUsuario`, em `source/aplicacao/usuarios/fabrica_usuario.py`, associa cada `Perfil` à função que cria o tipo correspondente; `ControladorUsuario` delega a construção à fábrica. | Separa a criação dos tipos concretos de usuário do fluxo de cadastro e centraliza a seleção pelo perfil. |
 | **Repository** | Implementado | `RepositorioUsuarios`, `RepositorioRestaurantes` e `RepositorioAcessos`, com implementações em memória e arquivo ([ADR-0009](./07-arquitetura/adr/0009-repository-e-factory-para-entidades-persistidas.md)) | Mantém os controladores dependentes dos contratos do domínio, isolando-os dos detalhes de persistência. |
-| **Composite** | Implementado | `ValidadorUsuario` e seus validadores | Agrupa validadores individuais e permite executá-los uniformemente, reunindo os motivos de validação. |
+| **Composite** | Implementado | `ValidadorUsuarioBase` (*Component*), `ValidadorUsuario` (*Composite*, herda da base desde a revisão final) e os validadores concretos (*Leaves*) | Executa várias regras de validação como uma só e reúne todos os motivos de recusa em uma única resposta (NF-USA-01); uma composição pode conter outra. |
 | **Facade** | Implementado | `FacadeSingletonController` | Oferece uma interface única para as operações dos controladores de usuários e restaurantes e para o relatório de acessos. |
 | **Singleton** | Implementado | `FacadeSingletonController.obter_instancia` | Mantém uma instância da fachada por processo e centraliza sua configuração. |
 | **Adapter** | Implementado | `AdaptadorLogging`, em `source/infraestrutura/logs/`, que implementa o contrato `LoggerAplicacao` e delega ao módulo `logging`, convertendo `NivelEvento` nos níveis da biblioteca ([ADR-0010](./07-arquitetura/adr/0010-adapter-para-logging.md)) | Isola a aplicação da API da biblioteca de logging; os logs registram eventos operacionais, não servem de fonte das estatísticas de acesso. |
 | **Template Method** | Implementado | `TemplateRelatorioAcesso`, especializado por `RelatorioAcessoHTML` e `RelatorioAcessoCSV`, em `source/aplicacao/relatorios/` ([ADR-0011](./07-arquitetura/adr/0011-template-method-para-relatorios-de-acesso.md)) | Compartilha o fluxo de consulta e geração do relatório, permitindo especializar a apresentação de cada formato. |
-| **Command** | Implementado | Interface abstrata `Comando` e Command concreto `ComandoAtualizarUsuario` (camada de Aplicação). O comando delega a atualização ao `ControladorUsuario` e atua como *Caretaker* do `UsuarioMemento`. `FacadeSingletonController` atua como *Invoker* e mantém somente `_ultimo_comando_desfazivel`, limpando-o após o desfazimento bem-sucedido. ([ADR-0012](./07-arquitetura/adr/0012-command-e-memento-para-desfazer.md)) | Encapsula a atualização de usuário e permite desfazer somente a atualização concluída com sucesso mais recente durante a execução atual. |
-| **Memento** | Implementado | `Usuario` atua como *Originator* e `UsuarioMemento` guarda o snapshot profundo, associado à classe e ao ID de origem. O acesso ao estado é privado por convenção e devolve uma cópia profunda. ([ADR-0012](./07-arquitetura/adr/0012-command-e-memento-para-desfazer.md)) | Permite restaurar o estado anterior sem expor o dicionário interno e rejeita snapshot de outra classe ou identificador. |
+| **Command** | Implementado | Interface abstrata `Comando` e os Commands concretos `ComandoAtualizarUsuario` e `ComandoAtualizarRestaurante` (camada de Aplicação). Cada comando captura o memento da entidade antes de delegar a atualização ao controlador (*Receiver*) e atua como *Caretaker* desse memento. `FacadeSingletonController` atua como *Invoker* e guarda somente a última atualização bem-sucedida de cada entidade (`_ultimo_comando_desfazivel` e `_ultima_atualizacao_restaurante`). ([ADR-0012](./07-arquitetura/adr/0012-command-e-memento-para-desfazer.md), [ADR-0013](./07-arquitetura/adr/0013-desfazer-atualizacao-de-restaurante.md)) | Encapsula as atualizações e permite desfazer somente a mais recente de usuário (RF18) e de restaurante (RF19) durante a execução atual. |
+| **Memento** | Implementado | `MementoEntidade` e `OriginadorMemento` (`source/dominio/memento.py`) concentram a cópia profunda do estado e a checagem de classe e identificador. `Usuario` e `Restaurante` atuam como *Originator*; `UsuarioMemento` e `RestauranteMemento` guardam os snapshots. ([ADR-0012](./07-arquitetura/adr/0012-command-e-memento-para-desfazer.md), [ADR-0013](./07-arquitetura/adr/0013-desfazer-atualizacao-de-restaurante.md)) | Permite restaurar o estado anterior sem expor os atributos internos e rejeita snapshot de outra classe ou identificador. |
+| **State** | Implementado | `EstadoRestaurante` com `EstadoAtivo`, `EstadoInativo` e `EstadoPendente`, em `source/dominio/restaurantes/estado_restaurante.py`; `Restaurante` é o *Context* e delega `ativar`, `desativar` e `aceita_gestor` ao estado atual ([ADR-0014](./07-arquitetura/adr/0014-state-para-status-do-restaurante.md)) | Concentra em cada estado as transições permitidas e a regra de que só restaurante ativo aceita novo gestor (RF20). |
+| **Observer** | Implementado | `PublicadorEventosRestaurante` (*Subject*, em `ControladorRestaurante.eventos`) e a interface `ObservadorRestaurante`, com `NotificadorGestores` e `ObservadorLogRestaurante` (`source/aplicacao/eventos/` e `source/aplicacao/notificacoes/`); a fachada inscreve os observadores ([ADR-0015](./07-arquitetura/adr/0015-observer-para-notificacoes-de-restaurante.md)) | Avisa os gestores vinculados e registra no log cada mudança gravada em um restaurante, sem acoplar o controlador aos interessados (RF21). |
+| **Strategy** | Implementado | Interface `EstrategiaFiltro` com `SemFiltro`, `FiltroUsuarioPorPerfil`, `FiltroUsuarioPorStatus` e `FiltroRestaurantePorStatus` (`source/aplicacao/filtros/`); `ControladorUsuario` e `ControladorRestaurante` são os *Contexts* de `listar_todos` ([ADR-0016](./07-arquitetura/adr/0016-strategy-para-filtros-de-listagem.md)) | Troca o critério de listagem sem novos métodos na fachada, atendendo ao UC07 e ao filtro de restaurantes por status (RF22, RF23). |

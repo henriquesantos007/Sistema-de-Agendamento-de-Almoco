@@ -23,6 +23,20 @@ web, mas essa interface ainda não está implementada; os wireframes em
 - [ADR-0012 — Command e Memento para desfazer atualização](./adr/0012-command-e-memento-para-desfazer.md):
   decisão de encapsular a atualização de usuário e preservar seu estado
   anterior para permitir reverter a última alteração.
+- [ADR-0013 — Desfazer atualização de restaurante](./adr/0013-desfazer-atualizacao-de-restaurante.md):
+  extensão de Command e Memento para a nova entidade, com o Memento extraído
+  para uma base comum do domínio.
+- [ADR-0014 — State para o status do restaurante](./adr/0014-state-para-status-do-restaurante.md):
+  ativação e desativação com as regras de cada status em classes de estado.
+- [ADR-0015 — Observer para notificações](./adr/0015-observer-para-notificacoes-de-restaurante.md):
+  eventos publicados pelo controlador de restaurantes e observadores de
+  notificação e de log.
+- [ADR-0016 — Strategy para filtros de listagem](./adr/0016-strategy-para-filtros-de-listagem.md):
+  critérios intercambiáveis para listar usuários e restaurantes.
+- [ADR-0017 — Camada de apresentação CLI](./adr/0017-camada-de-apresentacao-cli.md):
+  menus e demonstração separados da composição do `main.py`.
 
 O diagrama de classes de projeto e os padrões estão em
-[08-projeto.md](../08-projeto.md).
+[08-projeto.md](../08-projeto.md). O modelo C4 final, com uma cor por padrão e
+o diagrama de classes final, está em
+[09-projeto-final-c4.md](../09-projeto-final-c4.md).

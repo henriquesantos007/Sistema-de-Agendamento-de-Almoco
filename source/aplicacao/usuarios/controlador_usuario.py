@@ -1,6 +1,7 @@
 from copy import deepcopy
 from typing import List, Optional
 
+from source.aplicacao.filtros import EstrategiaFiltro, filtrar
 from source.aplicacao.usuarios.dados_usuario import DadosUsuario
 from source.aplicacao.usuarios.excecoes import DadosUsuarioInvalidos
 from source.aplicacao.usuarios.fabrica_usuario import FabricaUsuario
@@ -40,8 +41,8 @@ class ControladorUsuario:
         )
         return self.fabrica.criar(perfil, basicos, dados)
 
-    def listar_todos(self):
-        return self.repositorio.listar_todos()
+    def listar_todos(self, filtro: Optional[EstrategiaFiltro] = None):
+        return filtrar(self.repositorio.listar_todos(), filtro)
 
     def contar(self) -> int:
         return self.repositorio.contar()

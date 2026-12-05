@@ -1,5 +1,11 @@
-from typing import List
+from typing import List, Optional
 
+from source.aplicacao.filtros import EstrategiaFiltro, filtrar
+from source.aplicacao.eventos import (
+    EventoRestaurante,
+    PublicadorEventosRestaurante,
+    TipoEventoRestaurante,
+)
 from source.aplicacao.restaurantes.excecoes import (
     DadosRestauranteInvalidos,
     RestauranteNaoEncontrado,
@@ -26,6 +32,8 @@ class ControladorRestaurante:
         self.repositorio = repositorio
         self.validador = validador
         self.repositorio_usuarios = repositorio_usuarios
+        # Subject do Observer: avisa os inscritos depois de cada mudanca gravada.
+        self.eventos = PublicadorEventosRestaurante()
 
     def cadastrar(self, dados: DadosRestaurante) -> Restaurante:
         dados_validos = self._validar_e_normalizar(dados)
@@ -38,8 +46,10 @@ class ControladorRestaurante:
             raise RestauranteNaoEncontrado(restaurante_id)
         return restaurante
 
-    def listar_todos(self) -> List[Restaurante]:
-        return self.repositorio.listar_todos()
+    def listar_todos(
+        self, filtro: Optional[EstrategiaFiltro] = None
+    ) -> List[Restaurante]:
+        return filtrar(self.repositorio.listar_todos(), filtro)
 
     def contar(self) -> int:
         return self.repositorio.contar()
@@ -52,10 +62,36 @@ class ControladorRestaurante:
         restaurante = self.buscar_por_id(restaurante_id)
         dados_validos = self._validar_e_normalizar(dados)
         restaurante.atualizar_dados(dados_validos)
-        return self.repositorio.atualizar(restaurante)
+        atualizado = self.repositorio.atualizar(restaurante)
+        self._publicar(TipoEventoRestaurante.ATUALIZADO, atualizado)
+        return atualizado
+
+    def ativar(self, restaurante_id: int) -> Restaurante:
+        restaurante = self.buscar_por_id(restaurante_id)
+        restaurante.ativar()
+        ativado = self.repositorio.atualizar(restaurante)
+        self._publicar(TipoEventoRestaurante.ATIVADO, ativado)
+        return ativado
+
+    def desativar(self, restaurante_id: int) -> Restaurante:
+        restaurante = self.buscar_por_id(restaurante_id)
+        restaurante.desativar()
+        desativado = self.repositorio.atualizar(restaurante)
+        self._publicar(TipoEventoRestaurante.DESATIVADO, desativado)
+        return desativado
+
+    def regravar(self, restaurante: Restaurante) -> Restaurante:
+        """Persiste um restaurante cujo estado foi restaurado (desfazimento).
+
+        Nao valida os dados: o estado restaurado ja foi aceito antes.
+        """
+        regravado = self.repositorio.atualizar(restaurante)
+        self._publicar(TipoEventoRestaurante.ATUALIZACAO_DESFEITA, regravado)
+        return regravado
 
     def remover(self, restaurante_id: int) -> bool:
-        if self.repositorio.buscar_por_id(restaurante_id) is None:
+        restaurante = self.repositorio.buscar_por_id(restaurante_id)
+        if restaurante is None:
             return False
 
         gestores_vinculados = any(
@@ -66,7 +102,17 @@ class ControladorRestaurante:
         if gestores_vinculados:
             raise RestauranteVinculado(restaurante_id)
 
-        return self.repositorio.remover(restaurante_id)
+        removido = self.repositorio.remover(restaurante_id)
+        if removido:
+            self._publicar(TipoEventoRestaurante.REMOVIDO, restaurante)
+        return removido
+
+    def _publicar(
+        self, tipo: TipoEventoRestaurante, restaurante: Restaurante
+    ) -> None:
+        self.eventos.publicar(
+            EventoRestaurante(tipo, restaurante.id, restaurante.nome)
+        )
 
     def _validar_e_normalizar(self, dados: DadosRestaurante) -> DadosRestaurante:
         erros = self.validador.validar(dados)

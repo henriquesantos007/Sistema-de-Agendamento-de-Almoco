@@ -47,7 +47,7 @@ flowchart LR
         UC04(["Alterar Senha"])
         UC05(["⭐ Cadastrar Usuário"])
         UC06(["⭐ Listar Usuários"])
-        UC07(["Filtrar Usuários por Perfil/Status"])
+        UC07(["🆕 Filtrar Usuários por Perfil/Status"])
         UC08(["⭐ Editar Usuário"])
         UC09(["Ativar/Desativar Usuário"])
         UC10(["Validar Dados do Usuário"])
@@ -103,12 +103,13 @@ O Administrador mantém os restaurantes disponíveis no sistema. O cadastro usa 
 Como foi dito anteriomente, As descrições completas de **UC12** e **UC16** estão em
 [casos de uso detalhados](./detalhados.md).
 
-Casos de uso marcados com ⭐ fazem parte da **Sprint 3** (CRUD de restaurantes e resumo de entidades pela fachada).
+Casos de uso marcados com ⭐ fazem parte da **Sprint 3** (CRUD de restaurantes e resumo de entidades pela fachada); os marcados com 🆕 fazem parte do **projeto final**.
 
 ```mermaid
 %%{init: {"flowchart": {"useMaxWidth": false}, "class": {"useMaxWidth": false}, "sequence": {"useMaxWidth": false}, "state": {"useMaxWidth": false}}}%%
 flowchart LR
     admin["🛡️ Administrador"]
+    gestor["🧑‍🍳 Gestor de Restaurante"]
 
     subgraph sistema["Sistema de Agendamento de Almoços — Gerenciamento de Restaurantes"]
         UC12(["⭐ Cadastrar Restaurante"])
@@ -119,6 +120,10 @@ flowchart LR
         UC17(["⭐ Consultar Resumo de Entidades"])
         UC18(["Validar Dados do Restaurante"])
         UC19(["Verificar Gestores Vinculados"])
+        UC24(["🆕 Desfazer Atualização de Restaurante"])
+        UC25(["🆕 Ativar/Desativar Restaurante"])
+        UC26(["🆕 Consultar Notificações"])
+        UC27(["🆕 Filtrar Restaurantes por Status"])
     end
 
     admin --> UC12
@@ -127,6 +132,11 @@ flowchart LR
     admin --> UC15
     admin --> UC16
     admin --> UC17
+    admin --> UC24
+    admin --> UC25
+    gestor --> UC26
+
+    UC27 -. "«extend»" .-> UC14
 
     UC12 -. "«include»" .-> UC18
     UC15 -. "«include»" .-> UC18
@@ -143,6 +153,10 @@ flowchart LR
 | ⭐ **UC17 Consultar Resumo de Entidades** | Administrador vê a quantidade de usuários, de restaurantes e o total de entidades cadastradas. | RF12 |
 | **UC18 Validar Dados do Restaurante** | Verifica os campos obrigatórios e o horário limite, no cadastro e na atualização. | RF07, RF10 |
 | **UC19 Verificar Gestores Vinculados** | Antes de remover, verifica se algum `GestorRestaurante` aponta para o restaurante. | RF11 |
+| 🆕 **UC24 Desfazer Atualização de Restaurante** | Administrador desfaz a última atualização de restaurante concluída na execução atual (Command + Memento). | RF19 |
+| 🆕 **UC25 Ativar/Desativar Restaurante** | Administrador desativa um restaurante ativo ou ativa um inativo ou pendente. Só restaurante ativo aceita novo gestor (State). | RF20 |
+| 🆕 **UC26 Consultar Notificações** | Gestor de Restaurante consulta os avisos gerados quando o restaurante ao qual está vinculado é atualizado, ativado, desativado, removido ou tem a atualização desfeita (Observer). | RF21 |
+| 🆕 **UC27 Filtrar Restaurantes por Status** | Estende a listagem (UC14) com um critério de status escolhido pelo Administrador (Strategy). | RF23 |
 
 Cada `GestorRestaurante` deve referenciar um restaurante existente. A associação é validada ao cadastrar o gestor (UC11, RF01), evitando referências a restaurantes inexistentes.
 
@@ -402,6 +416,11 @@ foram arquivadas.
 | RF16 — Consultar estatísticas de acesso | UC22 |
 | RF17 — Gerar relatório de acessos em HTML ou CSV | UC22 |
 | RF18 — Desfazer a última atualização de usuário | UC23 |
+| RF19 — Desfazer a última atualização de restaurante | UC24 |
+| RF20 — Ativar e desativar restaurante | UC25, UC11 |
+| RF21 — Notificar gestores sobre mudanças no restaurante | UC26, UC15, UC16, UC24, UC25 |
+| RF22 — Filtrar usuários por perfil ou status | UC07, UC06 |
+| RF23 — Filtrar restaurantes por status | UC27, UC14 |
 
 As descrições normativas e os cenários de cada requisito estão nas
 [especificações OpenSpec](../../openspec/specs/).
