@@ -10,3 +10,6 @@
   filtro, ordenação e chamadas sem filtro (`test`).
 - [x] Especificar RF20–RF23, atualizar a rastreabilidade e registrar as
   decisões nas ADRs 0014–0016 (`docs`).
+- [x] Esclarecer no RF21 que remoções válidas são registradas no log, sem
+  notificação a gestores por causa da restrição do RF11, e cobrir remoções
+  válidas e recusadas (`docs`, `test`).
