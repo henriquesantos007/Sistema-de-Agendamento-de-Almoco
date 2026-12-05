@@ -1,6 +1,6 @@
 # ADR-0012: Fachada baseada em Command para desfazer a atualização de usuário com Memento
 
-- Status: Aceito
+- Status: Aceito; parcialmente substituído pelo [ADR-0018](./0018-command-em-toda-a-fachada.md)
 - Data: 2026-11-17
 
 ## Contexto

@@ -35,6 +35,9 @@ web, mas essa interface ainda não está implementada; os wireframes em
   critérios intercambiáveis para listar usuários e restaurantes.
 - [ADR-0017 — Camada de apresentação CLI](./adr/0017-camada-de-apresentacao-cli.md):
   menus e demonstração separados da composição do `main.py`.
+- [ADR-0018 — Command em toda a fachada](./adr/0018-command-em-toda-a-fachada.md):
+  todas as escritas como comandos, com `InvocadorComandos` (Invoker) e
+  `ZeladorMementos` (Caretaker) próprios.
 
 O diagrama de classes de projeto e os padrões estão em
 [08-projeto.md](../08-projeto.md). O modelo C4 final, com uma cor por padrão e
