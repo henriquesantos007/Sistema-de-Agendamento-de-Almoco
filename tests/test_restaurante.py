@@ -43,7 +43,7 @@ def test_deve_atualizar_dados_sem_alterar_id_data_ou_status():
     restaurante = Restaurante(criar_dados_restaurante("Restaurante antigo"))
     restaurante.id = 7
     restaurante.data_cadastro = data_cadastro
-    restaurante.status = StatusRestaurante.INATIVO
+    restaurante.desativar()
 
     restaurante.atualizar_dados(
         DadosRestaurante(

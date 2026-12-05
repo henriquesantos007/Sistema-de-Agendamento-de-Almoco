@@ -54,6 +54,16 @@ class ControladorRestaurante:
         restaurante.atualizar_dados(dados_validos)
         return self.repositorio.atualizar(restaurante)
 
+    def ativar(self, restaurante_id: int) -> Restaurante:
+        restaurante = self.buscar_por_id(restaurante_id)
+        restaurante.ativar()
+        return self.repositorio.atualizar(restaurante)
+
+    def desativar(self, restaurante_id: int) -> Restaurante:
+        restaurante = self.buscar_por_id(restaurante_id)
+        restaurante.desativar()
+        return self.repositorio.atualizar(restaurante)
+
     def regravar(self, restaurante: Restaurante) -> Restaurante:
         """Persiste um restaurante cujo estado foi restaurado (desfazimento).
 

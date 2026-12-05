@@ -120,6 +120,7 @@ flowchart LR
         UC18(["Validar Dados do Restaurante"])
         UC19(["Verificar Gestores Vinculados"])
         UC24(["🆕 Desfazer Atualização de Restaurante"])
+        UC25(["🆕 Ativar/Desativar Restaurante"])
     end
 
     admin --> UC12
@@ -129,6 +130,7 @@ flowchart LR
     admin --> UC16
     admin --> UC17
     admin --> UC24
+    admin --> UC25
 
     UC12 -. "«include»" .-> UC18
     UC15 -. "«include»" .-> UC18
@@ -146,6 +148,7 @@ flowchart LR
 | **UC18 Validar Dados do Restaurante** | Verifica os campos obrigatórios e o horário limite, no cadastro e na atualização. | RF07, RF10 |
 | **UC19 Verificar Gestores Vinculados** | Antes de remover, verifica se algum `GestorRestaurante` aponta para o restaurante. | RF11 |
 | 🆕 **UC24 Desfazer Atualização de Restaurante** | Administrador desfaz a última atualização de restaurante concluída na execução atual (Command + Memento). | RF19 |
+| 🆕 **UC25 Ativar/Desativar Restaurante** | Administrador desativa um restaurante ativo ou ativa um inativo ou pendente. Só restaurante ativo aceita novo gestor (State). | RF20 |
 
 Cada `GestorRestaurante` deve referenciar um restaurante existente. A associação é validada ao cadastrar o gestor (UC11, RF01), evitando referências a restaurantes inexistentes.
 
@@ -406,6 +409,7 @@ foram arquivadas.
 | RF17 — Gerar relatório de acessos em HTML ou CSV | UC22 |
 | RF18 — Desfazer a última atualização de usuário | UC23 |
 | RF19 — Desfazer a última atualização de restaurante | UC24 |
+| RF20 — Ativar e desativar restaurante | UC25, UC11 |
 
 As descrições normativas e os cenários de cada requisito estão nas
 [especificações OpenSpec](../../openspec/specs/).
