@@ -266,6 +266,12 @@ class FacadeSingletonController:
         self._ultima_atualizacao_restaurante = None
         return True
 
+    def ativar_restaurante(self, restaurante_id: int) -> Restaurante:
+        return self._controlador_restaurante.ativar(restaurante_id)
+
+    def desativar_restaurante(self, restaurante_id: int) -> Restaurante:
+        return self._controlador_restaurante.desativar(restaurante_id)
+
     def remover_restaurante(self, restaurante_id: int) -> bool:
         removido = self._controlador_restaurante.remover(restaurante_id)
         comando = self._ultima_atualizacao_restaurante
