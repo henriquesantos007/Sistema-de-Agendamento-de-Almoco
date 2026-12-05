@@ -105,3 +105,51 @@ O sistema DEVE remover um restaurante cadastrado, e NÃO DEVE remover um restaur
 - **GIVEN** não existe restaurante com o id 99
 - **WHEN** o Administrador tenta remover o restaurante 99
 - **THEN** o sistema informa "Remoção recusada: restaurante 99 não encontrado."
+
+### Requirement: RF19 — Desfazer a última atualização de restaurante
+O sistema DEVE permitir ao Administrador desfazer a atualização de restaurante concluída com sucesso mais recentemente durante a execução atual, restaurando e persistindo o estado do restaurante imediatamente anterior a ela. O sistema DEVE manter disponível somente uma atualização de restaurante para desfazer, independente da atualização de usuário (RF18).
+
+**Prioridade:** Essencial
+**Casos de uso:** UC24
+
+#### Scenario: Desfazer a atualização mais recente
+- **GIVEN** o restaurante de id 1 se chamava "Restaurante do CI", com horário limite 10:30, e a atualização mais recente o alterou para "RU do CI", com horário limite 11:00
+- **WHEN** o Administrador solicita o desfazimento da última atualização de restaurante
+- **THEN** o sistema restaura e persiste o nome "Restaurante do CI" e o horário limite 10:30
+- **AND** o id continua 1 e a data de cadastro continua a mesma
+- **AND** não mantém uma atualização de restaurante disponível para desfazer
+
+#### Scenario: Desfazer quando não há atualização disponível
+- **GIVEN** não há atualização de restaurante concluída na execução atual
+- **WHEN** o Administrador solicita o desfazimento
+- **THEN** o sistema não altera nenhum restaurante
+- **AND** informa "Aviso: Não há atualização de restaurante disponível para desfazer."
+
+#### Scenario: Desfazer somente a atualização mais recente
+- **GIVEN** o restaurante de id 1 foi atualizado com sucesso para "Primeira" e depois para "Segunda"
+- **WHEN** o Administrador solicita o desfazimento duas vezes
+- **THEN** a primeira solicitação restaura o nome "Primeira"
+- **AND** a segunda solicitação não altera o restaurante
+
+#### Scenario: Atualização inválida não descarta o histórico válido
+- **GIVEN** o restaurante de id 1 teve uma atualização concluída com sucesso e uma atualização posterior foi recusada com "nome e obrigatorio"
+- **WHEN** o Administrador solicita o desfazimento
+- **THEN** o sistema restaura o estado anterior à última atualização válida
+
+#### Scenario: Remoção descarta o desfazimento do mesmo restaurante
+- **GIVEN** o restaurante de id 1 teve uma atualização concluída com sucesso
+- **WHEN** o Administrador remove o restaurante 1
+- **THEN** uma solicitação de desfazimento não altera nenhum restaurante
+
+#### Scenario: Desfazimento independente do de usuários
+- **GIVEN** o usuário de id 1 e o restaurante de id 1 foram atualizados, nesta ordem
+- **WHEN** o Administrador desfaz a última atualização de restaurante
+- **THEN** o usuário de id 1 continua com os dados atualizados
+- **AND** o desfazimento da atualização de usuário continua disponível
+
+#### Scenario: Falha ao persistir o desfazimento
+- **GIVEN** o armazenamento em arquivo está ativo e há uma atualização de restaurante disponível para desfazer
+- **AND** a gravação do arquivo falha durante o desfazimento
+- **WHEN** o Administrador solicita o desfazimento
+- **THEN** o sistema informa a falha de persistência e o arquivo mantém o estado atualizado
+- **AND** a atualização continua disponível para uma nova tentativa
