@@ -5,13 +5,14 @@
 O sistema atual é um **monólito modular em camadas**. Os módulos são executados
 no mesmo processo Python; a separação por pacotes estabelece os limites
 lógicos. O fluxo de produção parte de `main.py`, que escolhe a persistência,
-obtém a fachada e usa suas operações. A interface atual é CLI; não há ainda
-fronteira web implementada.
+obtém a fachada e entrega o controle à CLI de `source/apresentacao/cli/`
+([ADR-0017](./adr/0017-camada-de-apresentacao-cli.md)). A interface atual é
+CLI; não há ainda fronteira web implementada.
 
 ```mermaid
 flowchart TB
     Cliente["Administrador / operador"]
-    Main["main.py<br/>composição e interface CLI"]
+    Main["main.py (composição) +<br/>source/apresentacao/cli (interface CLI)"]
 
     subgraph Aplicacao["Aplicação — source/aplicacao"]
         Facade["FacadeSingletonController<br/>Facade + Singleton"]
@@ -86,7 +87,8 @@ flowchart TB
 
 | Módulo/camada | Responsabilidades | Dependências permitidas |
 |---|---|---|
-| `main.py` | Ler opções de execução, escolher a fábrica concreta de repositórios, criar o Adapter de logging, obter a fachada, construir dados de domínio usados no fluxo CLI e tratar exceções de domínio. | Aplicação, domínio e infraestrutura. |
+| `main.py` | Ler opções de execução, escolher a fábrica concreta de repositórios, criar o Adapter de logging, obter a fachada e iniciar a CLI. | Aplicação, apresentação e infraestrutura. |
+| Apresentação (`source/apresentacao/cli`) | Exibir os menus e a demonstração, ler e validar o que é digitado, escolher as estratégias de filtro e mostrar recusas e falhas de persistência sem encerrar o programa. | Aplicação (fachada) e domínio; nunca infraestrutura. |
 | Aplicação | Validar e coordenar casos de uso; a fachada constrói os controladores e o serviço de relatórios de acesso, expõe as operações e atua como invocadora/zeladora do último comando desfazível; comandos encapsulam operações reversíveis; controladores aplicam regras de aplicação; define o contrato de logging. | Contratos e entidades do domínio. |
 | Domínio | Definir `Usuario`, perfis, `UsuarioMemento`, `Restaurante`, `RegistroAcesso`, dados de domínio, exceções e contratos de repositório. | Biblioteca padrão e outros elementos do domínio. |
 | Infraestrutura | Implementar repositórios em memória e em arquivo, as fábricas de repositórios e o Adapter de logging. | Contratos e entidades do domínio; contrato de logging da aplicação. |

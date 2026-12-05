@@ -33,6 +33,8 @@ web, mas essa interface ainda não está implementada; os wireframes em
   notificação e de log.
 - [ADR-0016 — Strategy para filtros de listagem](./adr/0016-strategy-para-filtros-de-listagem.md):
   critérios intercambiáveis para listar usuários e restaurantes.
+- [ADR-0017 — Camada de apresentação CLI](./adr/0017-camada-de-apresentacao-cli.md):
+  menus e demonstração separados da composição do `main.py`.
 
 O diagrama de classes de projeto e os padrões estão em
 [08-projeto.md](../08-projeto.md).

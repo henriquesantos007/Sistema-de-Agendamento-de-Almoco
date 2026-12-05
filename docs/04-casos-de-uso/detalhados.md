@@ -15,11 +15,10 @@ regras de [usuários](../../openspec/specs/usuarios/spec.md) e
 [segurança](../../openspec/specs/rnf/seguranca/spec.md),
 [usabilidade](../../openspec/specs/rnf/usabilidade/spec.md) e
 [confiabilidade](../../openspec/specs/rnf/confiabilidade/spec.md). As telas
-descritas são conceituais. A CLI de `main.py` demonstra cadastro, atualização,
-desfazimento e remoção de usuários, cadastro e remoção de restaurantes e o
-relatório final;
-a consulta individual e a atualização de restaurantes são operações da
-fachada, mas não são exercitadas pelo cenário da CLI.
+descritas são conceituais. A CLI (`source/apresentacao/cli/`) oferece menus
+para todas as operações de usuários e restaurantes, inclusive desfazer,
+ativar e desativar, filtrar e consultar notificações, e o roteiro de
+demonstração executado ao iniciar o `main.py` percorre esses fluxos.
 
 ## UC05 — Cadastrar Usuário
 
