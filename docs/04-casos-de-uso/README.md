@@ -109,6 +109,7 @@ Casos de uso marcados com ⭐ fazem parte da **Sprint 3** (CRUD de restaurantes 
 %%{init: {"flowchart": {"useMaxWidth": false}, "class": {"useMaxWidth": false}, "sequence": {"useMaxWidth": false}, "state": {"useMaxWidth": false}}}%%
 flowchart LR
     admin["🛡️ Administrador"]
+    gestor["🧑‍🍳 Gestor de Restaurante"]
 
     subgraph sistema["Sistema de Agendamento de Almoços — Gerenciamento de Restaurantes"]
         UC12(["⭐ Cadastrar Restaurante"])
@@ -121,6 +122,7 @@ flowchart LR
         UC19(["Verificar Gestores Vinculados"])
         UC24(["🆕 Desfazer Atualização de Restaurante"])
         UC25(["🆕 Ativar/Desativar Restaurante"])
+        UC26(["🆕 Consultar Notificações"])
     end
 
     admin --> UC12
@@ -131,6 +133,7 @@ flowchart LR
     admin --> UC17
     admin --> UC24
     admin --> UC25
+    gestor --> UC26
 
     UC12 -. "«include»" .-> UC18
     UC15 -. "«include»" .-> UC18
@@ -149,6 +152,7 @@ flowchart LR
 | **UC19 Verificar Gestores Vinculados** | Antes de remover, verifica se algum `GestorRestaurante` aponta para o restaurante. | RF11 |
 | 🆕 **UC24 Desfazer Atualização de Restaurante** | Administrador desfaz a última atualização de restaurante concluída na execução atual (Command + Memento). | RF19 |
 | 🆕 **UC25 Ativar/Desativar Restaurante** | Administrador desativa um restaurante ativo ou ativa um inativo ou pendente. Só restaurante ativo aceita novo gestor (State). | RF20 |
+| 🆕 **UC26 Consultar Notificações** | Gestor de Restaurante consulta os avisos gerados quando o restaurante ao qual está vinculado é atualizado, ativado, desativado, removido ou tem a atualização desfeita (Observer). | RF21 |
 
 Cada `GestorRestaurante` deve referenciar um restaurante existente. A associação é validada ao cadastrar o gestor (UC11, RF01), evitando referências a restaurantes inexistentes.
 
@@ -410,6 +414,7 @@ foram arquivadas.
 | RF18 — Desfazer a última atualização de usuário | UC23 |
 | RF19 — Desfazer a última atualização de restaurante | UC24 |
 | RF20 — Ativar e desativar restaurante | UC25, UC11 |
+| RF21 — Notificar gestores sobre mudanças no restaurante | UC26, UC15, UC16, UC24, UC25 |
 
 As descrições normativas e os cenários de cada requisito estão nas
 [especificações OpenSpec](../../openspec/specs/).

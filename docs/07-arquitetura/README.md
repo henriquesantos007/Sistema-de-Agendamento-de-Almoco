@@ -28,6 +28,9 @@ web, mas essa interface ainda não está implementada; os wireframes em
   para uma base comum do domínio.
 - [ADR-0014 — State para o status do restaurante](./adr/0014-state-para-status-do-restaurante.md):
   ativação e desativação com as regras de cada status em classes de estado.
+- [ADR-0015 — Observer para notificações](./adr/0015-observer-para-notificacoes-de-restaurante.md):
+  eventos publicados pelo controlador de restaurantes e observadores de
+  notificação e de log.
 
 O diagrama de classes de projeto e os padrões estão em
 [08-projeto.md](../08-projeto.md).
