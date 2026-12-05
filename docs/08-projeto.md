@@ -700,26 +700,41 @@ classDiagram
 
     class FacadeSingletonController {
         <<facade>>
-        -_ultimo_comando_desfazivel: Optional~Comando~
+        -_invocador: InvocadorComandos
         +atualizar_usuario(usuario_id, dados) Usuario
         +desfazer_ultima_atualizacao_usuario(): boolean
     }
 
+    class InvocadorComandos {
+        <<Invoker>>
+        +executar(comando)
+        +desfazer_ultimo(chave) boolean
+    }
+
+    class ZeladorMementos {
+        <<Caretaker>>
+        +guardar(comando, memento)
+        +consultar(chave)
+        +descartar(chave)
+    }
+
     class Comando {
         <<interface abstrata>>
-        +executar() Usuario
-        +desfazer() Usuario
+        +executar()
+    }
+
+    class ComandoDesfazivel {
+        <<interface abstrata>>
+        +capturar_memento() UsuarioMemento
+        +desfazer(memento) Usuario
     }
 
     class ComandoAtualizarUsuario {
         -controlador: ControladorUsuario
-        -repositorio: RepositorioUsuarios
-        -_id_usuario: int
-        -memento: Optional~UsuarioMemento~
-        -usuario_alvo: Optional~Usuario~
-        +usuario_id: int
+        -usuario_id: int
+        -dados_novos: DadosUsuario
         +executar() Usuario
-        +desfazer() Usuario
+        +desfazer(memento) Usuario
     }
 
     class UsuarioMemento {
@@ -729,17 +744,18 @@ classDiagram
         -_estado_para(tipo_destino, id_destino) dict
     }
 
-    FacadeSingletonController "1" *-- "0..1" Comando : Invocador, retém único comando
-    Comando <|.. ComandoAtualizarUsuario
-    ComandoAtualizarUsuario --> ControladorUsuario : delega a atualização
-    ComandoAtualizarUsuario --> RepositorioUsuarios : consulta e persiste restauração
-    ComandoAtualizarUsuario "1" --> "0..1" Usuario : mantém referência do alvo
-    ComandoAtualizarUsuario "1" *-- "0..1" UsuarioMemento : Caretaker do snapshot
+    FacadeSingletonController --> InvocadorComandos : entrega cada escrita
+    InvocadorComandos ..> Comando : executa
+    InvocadorComandos --> ZeladorMementos
+    ZeladorMementos o-- UsuarioMemento : guarda
+    Comando <|-- ComandoDesfazivel
+    ComandoDesfazivel <|.. ComandoAtualizarUsuario
+    ComandoAtualizarUsuario --> ControladorUsuario : delega atualizar, buscar e regravar
     Usuario ..> UsuarioMemento : cria/restaura (Originator)
-    
-    note for FacadeSingletonController "Invocador; retém somente _ultimo_comando_desfazivel e limpa a referência após desfazer com sucesso."
-    note for Comando "Interface abstrata da camada de aplicação para encapsular a operação de atualização e permitir seu desfazimento."
-    note for ComandoAtualizarUsuario "Command concreto e Caretaker: delega ao ControladorUsuario e mantém o Memento necessário para desfazer."
+
+    note for FacadeSingletonController "Cliente do Command: cria um comando para cada escrita e o entrega ao InvocadorComandos (ADR-0018)."
+    note for Comando "Interface da camada de aplicação; as atualizações implementam ComandoDesfazivel."
+    note for ComandoAtualizarUsuario "Command concreto: não guarda o usuário nem o memento; para desfazer, busca o usuário pelo id e recebe o memento do zelador."
     note for UsuarioMemento "Guarda uma cópia profunda e associa o snapshot ao tipo e ID de origem; o acesso interno devolve uma cópia."
     note for PoliticaCredenciais "Módulo politica_credenciais.py, composto por funções sem instanciação. Login: não vazio, até 12 caracteres e sem números. Senha (política padrão do AWS IAM): de 8 a 128 caracteres, ao menos 3 dos 4 tipos (maiúsculas, minúsculas, números e especiais) e diferente do login e do e-mail."
     note for ErroValidacaoCampo "Herda de ValueError. Guarda todos os motivos da recusa."
@@ -1155,8 +1171,8 @@ está em [09-projeto-final-c4.md](./09-projeto-final-c4.md).
 | **Singleton** | Implementado | `FacadeSingletonController.obter_instancia` | Mantém uma instância da fachada por processo e centraliza sua configuração. |
 | **Adapter** | Implementado | `AdaptadorLogging`, em `source/infraestrutura/logs/`, que implementa o contrato `LoggerAplicacao` e delega ao módulo `logging`, convertendo `NivelEvento` nos níveis da biblioteca ([ADR-0010](./07-arquitetura/adr/0010-adapter-para-logging.md)) | Isola a aplicação da API da biblioteca de logging; os logs registram eventos operacionais, não servem de fonte das estatísticas de acesso. |
 | **Template Method** | Implementado | `TemplateRelatorioAcesso`, especializado por `RelatorioAcessoHTML` e `RelatorioAcessoCSV`, em `source/aplicacao/relatorios/` ([ADR-0011](./07-arquitetura/adr/0011-template-method-para-relatorios-de-acesso.md)) | Compartilha o fluxo de consulta e geração do relatório, permitindo especializar a apresentação de cada formato. |
-| **Command** | Implementado | Interface abstrata `Comando` e os Commands concretos `ComandoAtualizarUsuario` e `ComandoAtualizarRestaurante` (camada de Aplicação). Cada comando captura o memento da entidade antes de delegar a atualização ao controlador (*Receiver*) e atua como *Caretaker* desse memento. `FacadeSingletonController` atua como *Invoker* e guarda somente a última atualização bem-sucedida de cada entidade (`_ultimo_comando_desfazivel` e `_ultima_atualizacao_restaurante`). ([ADR-0012](./07-arquitetura/adr/0012-command-e-memento-para-desfazer.md), [ADR-0013](./07-arquitetura/adr/0013-desfazer-atualizacao-de-restaurante.md)) | Encapsula as atualizações e permite desfazer somente a mais recente de usuário (RF18) e de restaurante (RF19) durante a execução atual. |
-| **Memento** | Implementado | `MementoEntidade` e `OriginadorMemento` (`source/dominio/memento.py`) concentram a cópia profunda do estado e a checagem de classe e identificador. `Usuario` e `Restaurante` atuam como *Originator*; `UsuarioMemento` e `RestauranteMemento` guardam os snapshots. ([ADR-0012](./07-arquitetura/adr/0012-command-e-memento-para-desfazer.md), [ADR-0013](./07-arquitetura/adr/0013-desfazer-atualizacao-de-restaurante.md)) | Permite restaurar o estado anterior sem expor os atributos internos e rejeita snapshot de outra classe ou identificador. |
+| **Command** | Implementado | `Comando` e `ComandoDesfazivel` (interfaces); comandos concretos para todas as escritas da fachada (`ComandoCadastrarUsuario`, `ComandoAtualizarUsuario`, `ComandoRemoverUsuario`, `ComandoCadastrarRestaurante`, `ComandoAtualizarRestaurante`, `ComandoRemoverRestaurante`, `ComandoAtivarRestaurante`, `ComandoDesativarRestaurante`); `InvocadorComandos` (*Invoker*); controladores (*Receivers*); a fachada é o cliente ([ADR-0018](./07-arquitetura/adr/0018-command-em-toda-a-fachada.md)) | Toda escrita da fachada é um objeto executado pelo invocador; as atualizações podem ser desfeitas (RF18, RF19). |
+| **Memento** | Implementado | `Usuario` e `Restaurante` (*Originators*, via `OriginadorMemento`); `MementoEntidade`, `UsuarioMemento` e `RestauranteMemento` (*Mementos*); `ZeladorMementos` (*Caretaker*) ([ADR-0018](./07-arquitetura/adr/0018-command-em-toda-a-fachada.md)) | As entidades são atualizadas no lugar, então o memento guardado pelo zelador é o único registro do estado anterior à última atualização. |
 | **State** | Implementado | `EstadoRestaurante` com `EstadoAtivo`, `EstadoInativo` e `EstadoPendente`, em `source/dominio/restaurantes/estado_restaurante.py`; `Restaurante` é o *Context* e delega `ativar`, `desativar` e `aceita_gestor` ao estado atual ([ADR-0014](./07-arquitetura/adr/0014-state-para-status-do-restaurante.md)) | Concentra em cada estado as transições permitidas e a regra de que só restaurante ativo aceita novo gestor (RF20). |
 | **Observer** | Implementado | `PublicadorEventosRestaurante` (*Subject*, em `ControladorRestaurante.eventos`) e a interface `ObservadorRestaurante`, com `NotificadorGestores` e `ObservadorLogRestaurante` (`source/aplicacao/eventos/` e `source/aplicacao/notificacoes/`); a fachada inscreve os observadores ([ADR-0015](./07-arquitetura/adr/0015-observer-para-notificacoes-de-restaurante.md)) | Avisa os gestores vinculados e registra no log cada mudança gravada em um restaurante, sem acoplar o controlador aos interessados (RF21). |
 | **Strategy** | Implementado | Interface `EstrategiaFiltro` com `SemFiltro`, `FiltroUsuarioPorPerfil`, `FiltroUsuarioPorStatus` e `FiltroRestaurantePorStatus` (`source/aplicacao/filtros/`); `ControladorUsuario` e `ControladorRestaurante` são os *Contexts* de `listar_todos` ([ADR-0016](./07-arquitetura/adr/0016-strategy-para-filtros-de-listagem.md)) | Troca o critério de listagem sem novos métodos na fachada, atendendo ao UC07 e ao filtro de restaurantes por status (RF22, RF23). |

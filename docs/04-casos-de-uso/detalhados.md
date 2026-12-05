@@ -201,10 +201,10 @@ Requisito relacionado: RF19, especificado em [restaurantes](../../openspec/specs
 ### Fluxo principal
 
 1. O Administrador solicita o desfazimento da última atualização de restaurante.
-2. A fachada obtém o `ComandoAtualizarRestaurante` da atualização mais recente.
-3. O comando restaura o restaurante a partir do `RestauranteMemento` capturado antes da atualização.
+2. O `InvocadorComandos` obtém do `ZeladorMementos` o `ComandoAtualizarRestaurante` e o `RestauranteMemento` da atualização mais recente.
+3. O comando busca o restaurante pelo id e o restaura a partir do memento.
 4. O `ControladorRestaurante` persiste o estado restaurado no repositório.
-5. A fachada descarta o comando e o sistema confirma o sucesso.
+5. O zelador descarta a entrada e o sistema confirma o sucesso.
 
 ### Fluxos alternativos e de exceção
 

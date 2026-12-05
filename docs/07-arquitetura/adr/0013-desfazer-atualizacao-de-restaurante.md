@@ -1,6 +1,6 @@
 # ADR-0013: Estender Command e Memento para desfazer a atualização de restaurante
 
-- Status: Aceito
+- Status: Aceito; parcialmente substituído pelo [ADR-0018](./0018-command-em-toda-a-fachada.md)
 - Data: 2026-12-05
 
 ## Contexto

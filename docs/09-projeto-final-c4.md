@@ -120,7 +120,7 @@ C4Component
         Component(cli, "CLI", "source/apresentacao/cli", "Menus, leitura das entradas e roteiro de demonstração.")
         Component(main, "Composição", "main.py", "Escolhe a fábrica de repositórios e obtém a fachada.")
         Component(fachada, "Fachada", "FacadeSingletonController", "Ponto único de acesso às operações de negócio.")
-        Component(comandos, "Comandos", "Comando e comandos concretos", "Atualizações que podem ser desfeitas.")
+        Component(comandos, "Comandos", "InvocadorComandos, ZeladorMementos e comandos", "Toda escrita da fachada; atualizações desfazíveis.")
         Component(controladores, "Controladores", "ControladorUsuario e ControladorRestaurante", "Regras de aplicação de cada entidade.")
         Component(validadores, "Validadores", "ValidadorUsuario e validadores", "Composição de regras de validação.")
         Component(fabricausuario, "Fábrica de usuários", "FabricaUsuario", "Cria o tipo de usuário pelo perfil.")
@@ -138,9 +138,10 @@ C4Component
     Rel(admin, cli, "Usa")
     Rel(main, fabricas, "Escolhe")
     Rel(cli, fachada, "Chama")
-    Rel(fachada, comandos, "Executa e desfaz")
-    Rel(comandos, memento, "Guarda")
-    Rel(fachada, controladores, "Delega")
+    Rel(fachada, comandos, "Entrega cada escrita")
+    Rel(comandos, memento, "Guarda e restaura")
+    Rel(comandos, controladores, "Executam")
+    Rel(fachada, controladores, "Consultas")
     Rel(controladores, validadores, "Valida")
     Rel(controladores, fabricausuario, "Cria usuários")
     Rel(controladores, eventos, "Publica")
@@ -192,7 +193,7 @@ classDiagram
 
     namespace Aplicacao {
         class FacadeSingletonController {
-            <<Facade + Singleton + Command: Invoker>>
+            <<Facade + Singleton + Command: Client>>
             -_instancia$
             +obter_instancia(...)$ FacadeSingletonController
             +atualizar_usuario(id, dados)
@@ -207,16 +208,40 @@ classDiagram
             +contar_total_entidades() int
             +gerar_relatorio_acessos(formato)
         }
+        class InvocadorComandos {
+            <<Command: Invoker>>
+            +executar(comando)
+            +desfazer_ultimo(chave) bool
+            +descartar_historico(chave, alvo_id)
+        }
+        class ZeladorMementos {
+            <<Memento: Caretaker>>
+            +guardar(comando, memento)
+            +consultar(chave)
+            +descartar_alvo(chave, alvo_id)
+        }
         class Comando {
             <<Command: interface>>
             +executar()*
-            +desfazer()*
+        }
+        class ComandoDesfazivel {
+            <<Command: interface desfazível>>
+            +chave_historico
+            +alvo_id*
+            +capturar_memento()* MementoEntidade
+            +desfazer(memento)*
         }
         class ComandoAtualizarUsuario {
-            <<Command concreto + Memento: Caretaker>>
+            <<Command concreto desfazível>>
         }
         class ComandoAtualizarRestaurante {
-            <<Command concreto + Memento: Caretaker>>
+            <<Command concreto desfazível>>
+        }
+        class ComandosSimples {
+            <<Commands concretos>>
+            ComandoCadastrarUsuario, ComandoRemoverUsuario
+            ComandoCadastrarRestaurante, ComandoRemoverRestaurante
+            ComandoAtivarRestaurante, ComandoDesativarRestaurante
         }
         class ControladorUsuario {
             <<Receiver + Strategy: Context>>
@@ -408,13 +433,21 @@ classDiagram
     FacadeSingletonController --> ControladorRestaurante
     FacadeSingletonController --> ServicoRelatorioAcesso
     FacadeSingletonController --> CaixaNotificacoes
-    FacadeSingletonController ..> Comando : invoca
-    Comando <|-- ComandoAtualizarUsuario
-    Comando <|-- ComandoAtualizarRestaurante
+    FacadeSingletonController --> InvocadorComandos
+    FacadeSingletonController ..> Comando : cria
+    InvocadorComandos ..> Comando : executa
+    InvocadorComandos --> ZeladorMementos
+    ZeladorMementos o-- MementoEntidade : guarda
+    Comando <|-- ComandoDesfazivel
+    Comando <|-- ComandosSimples
+    ComandoDesfazivel <|-- ComandoAtualizarUsuario
+    ComandoDesfazivel <|-- ComandoAtualizarRestaurante
     ComandoAtualizarUsuario --> ControladorUsuario : receiver
     ComandoAtualizarRestaurante --> ControladorRestaurante : receiver
-    ComandoAtualizarUsuario --> UsuarioMemento : guarda
-    ComandoAtualizarRestaurante --> RestauranteMemento : guarda
+    ComandosSimples --> ControladorUsuario : receiver
+    ComandosSimples --> ControladorRestaurante : receiver
+    ComandoAtualizarUsuario ..> UsuarioMemento : restaura
+    ComandoAtualizarRestaurante ..> RestauranteMemento : restaura
 
     ControladorUsuario --> ValidadorUsuario
     ControladorUsuario --> FabricaUsuario
@@ -475,6 +508,10 @@ classDiagram
 
     style FacadeSingletonController fill:#fecaca,stroke:#b91c1c,stroke-width:2px,color:#111
     style Comando fill:#fde68a,stroke:#b45309,stroke-width:2px,color:#111
+    style ComandoDesfazivel fill:#fde68a,stroke:#b45309,stroke-width:2px,color:#111
+    style ComandosSimples fill:#fde68a,stroke:#b45309,stroke-width:2px,color:#111
+    style InvocadorComandos fill:#fde68a,stroke:#b45309,stroke-width:2px,color:#111
+    style ZeladorMementos fill:#fbcfe8,stroke:#be185d,stroke-width:2px,color:#111
     style ComandoAtualizarUsuario fill:#fde68a,stroke:#b45309,stroke-width:2px,color:#111
     style ComandoAtualizarRestaurante fill:#fde68a,stroke:#b45309,stroke-width:2px,color:#111
     style OriginadorMemento fill:#fbcfe8,stroke:#be185d,stroke-width:2px,color:#111
@@ -523,7 +560,7 @@ Para cada padrão: o nome, a lista de classes (com o papel de cada uma) e o obje
 
 ### 1. Facade 🟥
 - **Classes:** `FacadeSingletonController` (fachada); por trás dela, `ControladorUsuario`, `ControladorRestaurante`, `ServicoRelatorioAcesso`, `CaixaNotificacoes` e os comandos.
-- **Objetivo:** oferecer à CLI um único ponto de acesso a todas as operações de negócio (CRUD de usuários e restaurantes, desfazer, status, filtros, notificações e relatórios), escondendo como controladores, validadores e serviços são montados. A apresentação não importa nenhum controlador (NF-MAN-02).
+- **Objetivo:** oferecer à CLI um único ponto de acesso a todas as operações de negócio (CRUD de usuários e restaurantes, desfazer, status, filtros, notificações e relatórios), escondendo como controladores, validadores, comandos e serviços são montados. Toda escrita passa pelo `InvocadorComandos` (Command). A apresentação não importa nenhum controlador (NF-MAN-02).
 - **Decisão:** [ADR-0008](./07-arquitetura/adr/0008-fachada-singleton-dos-controladores.md).
 
 ### 2. Singleton 🟥
@@ -556,14 +593,14 @@ Para cada padrão: o nome, a lista de classes (com o papel de cada uma) e o obje
 - **Decisão:** [ADR-0011](./07-arquitetura/adr/0011-template-method-para-relatorios-de-acesso.md).
 
 ### 8. Command 🟨
-- **Classes:** `Comando` (interface); `ComandoAtualizarUsuario` e `ComandoAtualizarRestaurante` (comandos concretos); `FacadeSingletonController` (*Invoker*); `ControladorUsuario` e `ControladorRestaurante` (*Receivers*).
-- **Objetivo:** encapsular cada atualização como um objeto que sabe executar e desfazer, permitindo à fachada guardar só a última atualização bem-sucedida de cada entidade (RF18, RF19).
-- **Decisão:** [ADR-0012](./07-arquitetura/adr/0012-command-e-memento-para-desfazer.md) e [ADR-0013](./07-arquitetura/adr/0013-desfazer-atualizacao-de-restaurante.md).
+- **Classes:** `Comando` (interface) e `ComandoDesfazivel` (interface dos comandos que podem ser desfeitos); comandos concretos para **todas as escritas da fachada**: `ComandoCadastrarUsuario`, `ComandoAtualizarUsuario`, `ComandoRemoverUsuario`, `ComandoCadastrarRestaurante`, `ComandoAtualizarRestaurante`, `ComandoRemoverRestaurante`, `ComandoAtivarRestaurante` e `ComandoDesativarRestaurante`; `InvocadorComandos` (*Invoker*); `FacadeSingletonController` (*Client*, cria os comandos); `ControladorUsuario` e `ControladorRestaurante` (*Receivers*).
+- **Objetivo:** fazer a fachada da camada de negócio trabalhar com comandos. Cada operação que altera dados vira um objeto executado por um único invocador, que, nas atualizações, captura o memento antes e o entrega ao zelador depois do sucesso. Assim só a última atualização bem-sucedida de cada entidade pode ser desfeita (RF18, RF19). Consultas e listagens não alteram estado e não viram comandos.
+- **Decisão:** [ADR-0018](./07-arquitetura/adr/0018-command-em-toda-a-fachada.md), que revisa os [ADR-0012](./07-arquitetura/adr/0012-command-e-memento-para-desfazer.md) e [ADR-0013](./07-arquitetura/adr/0013-desfazer-atualizacao-de-restaurante.md).
 
 ### 9. Memento 🌸
-- **Classes:** `OriginadorMemento` (base dos *Originators*); `Usuario` e `Restaurante` (*Originators*); `MementoEntidade`, `UsuarioMemento` e `RestauranteMemento` (*Mementos*); os comandos concretos (*Caretakers*).
-- **Objetivo:** guardar o estado anterior à atualização sem expor os atributos internos da entidade, rejeitando snapshot de outra classe ou de outro identificador.
-- **Decisão:** [ADR-0012](./07-arquitetura/adr/0012-command-e-memento-para-desfazer.md) e [ADR-0013](./07-arquitetura/adr/0013-desfazer-atualizacao-de-restaurante.md).
+- **Classes:** `OriginadorMemento` (base dos *Originators*); `Usuario` e `Restaurante` (*Originators*); `MementoEntidade`, `UsuarioMemento` e `RestauranteMemento` (*Mementos*); `ZeladorMementos` (*Caretaker*).
+- **Objetivo:** guardar o estado anterior à última atualização sem expor os atributos internos da entidade. Como os controladores alteram as entidades no lugar, o memento guardado pelo zelador é o **único** registro do estado anterior. Os comandos não guardam o objeto nem o memento: para desfazer, buscam a entidade pelo id e recebem o memento do zelador. O memento rejeita restauração em outra classe ou em outro identificador.
+- **Decisão:** [ADR-0018](./07-arquitetura/adr/0018-command-em-toda-a-fachada.md), que revisa os [ADR-0012](./07-arquitetura/adr/0012-command-e-memento-para-desfazer.md) e [ADR-0013](./07-arquitetura/adr/0013-desfazer-atualizacao-de-restaurante.md).
 
 ### 10. State 💚 — novo no projeto final
 - **Classes:** `Restaurante` (*Context*); `EstadoRestaurante` (interface); `EstadoAtivo`, `EstadoInativo` e `EstadoPendente` (estados concretos).
