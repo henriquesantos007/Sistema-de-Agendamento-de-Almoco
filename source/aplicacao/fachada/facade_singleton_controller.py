@@ -25,11 +25,19 @@ from source.aplicacao.usuarios.validador_usuario import (
     ValidadorSenha,
     ValidadorUsuario,
 )
-from source.aplicacao.comandos.comando import Comando
-from source.aplicacao.comandos.comando_atualizar_restaurante import (
+from source.aplicacao.comandos import (
+    CHAVE_HISTORICO_RESTAURANTE,
+    CHAVE_HISTORICO_USUARIO,
+    ComandoAtivarRestaurante,
     ComandoAtualizarRestaurante,
+    ComandoAtualizarUsuario,
+    ComandoCadastrarRestaurante,
+    ComandoCadastrarUsuario,
+    ComandoDesativarRestaurante,
+    ComandoRemoverRestaurante,
+    ComandoRemoverUsuario,
+    InvocadorComandos,
 )
-from source.aplicacao.comandos.comando_atualizar_usuario import ComandoAtualizarUsuario
 from source.dominio.acessos import RepositorioAcessos
 from source.dominio.restaurantes import (
     DadosRestaurante,
@@ -45,9 +53,6 @@ class FacadeSingletonController:
 
     _instancia: Optional["FacadeSingletonController"] = None
     _trava = threading.Lock()
-
-    _ultimo_comando_desfazivel: Optional[Comando]
-    _ultima_atualizacao_restaurante: Optional[ComandoAtualizarRestaurante]
 
     def __new__(cls, *args, **kwargs):
         raise TypeError(
@@ -157,8 +162,7 @@ class FacadeSingletonController:
             repositorio_usuarios,
             logger,
         )
-        instancia._ultimo_comando_desfazivel = None
-        instancia._ultima_atualizacao_restaurante = None
+        instancia._invocador = InvocadorComandos()
 
         return instancia
 
@@ -200,8 +204,13 @@ class FacadeSingletonController:
             ]),
         )
 
+    # Operacoes de escrita: todas passam pelo InvocadorComandos (Command).
+    # Consultas, listagens e contagens nao mudam estado e sao delegadas direto.
+
     def cadastrar_usuario(self, dados: DadosUsuario) -> Usuario:
-        return self._controlador_usuario.cadastrar(dados)
+        return self._invocador.executar(
+            ComandoCadastrarUsuario(self._controlador_usuario, dados)
+        )
 
     def listar_usuarios(
         self, filtro: Optional[EstrategiaFiltro] = None
@@ -211,50 +220,25 @@ class FacadeSingletonController:
     def buscar_usuario(self, usuario_id: int) -> Usuario:
         return self._controlador_usuario.buscar_por_id(usuario_id)
 
-    def atualizar_usuario(
-        self,
-        usuario_id: int,
-        dados: DadosUsuario,
-    ) -> Usuario:
-        # Encapsula a requisição e a intenção no padrão Command
-        comando = ComandoAtualizarUsuario(
-            controlador=self._controlador_usuario, 
-            repositorio=self._repositorio_usuarios, 
-            id_usuario=usuario_id, 
-            dados_novos=dados
+    def atualizar_usuario(self, usuario_id: int, dados: DadosUsuario) -> Usuario:
+        return self._invocador.executar(
+            ComandoAtualizarUsuario(self._controlador_usuario, usuario_id, dados)
         )
 
-        # Executa a ação (Invocador)
-        usuario_atualizado = comando.executar()
-        
-        # Guarda o comando no histórico para permitir o 'undo' (Zelador)
-        self._ultimo_comando_desfazivel = comando
-
-        return usuario_atualizado
-
     def desfazer_ultima_atualizacao_usuario(self) -> bool:
-        """
-        Desfaz a última atualização realizada na entidade Usuário.
-        Retorna True se houve sucesso, ou False se não havia o que desfazer.
-        """
-        if self._ultimo_comando_desfazivel:
-            self._ultimo_comando_desfazivel.desfazer()
-            # Limpa o histórico após desfazer, pois o requisito exige apenas desfazer a última
-            self._ultimo_comando_desfazivel = None
-            return True
-            
-        return False
+        """Desfaz a ultima atualizacao de usuario (RF18); False se nao houver."""
+        return self._invocador.desfazer_ultimo(CHAVE_HISTORICO_USUARIO)
 
     def remover_usuario(self, usuario_id: int) -> None:
-        self._controlador_usuario.remover(usuario_id)
-        if (
-            isinstance(self._ultimo_comando_desfazivel, ComandoAtualizarUsuario)
-            and self._ultimo_comando_desfazivel.usuario_id == usuario_id
-        ):
-            self._ultimo_comando_desfazivel = None
+        self._invocador.executar(
+            ComandoRemoverUsuario(self._controlador_usuario, usuario_id)
+        )
+        self._invocador.descartar_historico(CHAVE_HISTORICO_USUARIO, usuario_id)
 
     def cadastrar_restaurante(self, dados: DadosRestaurante) -> Restaurante:
-        return self._controlador_restaurante.cadastrar(dados)
+        return self._invocador.executar(
+            ComandoCadastrarRestaurante(self._controlador_restaurante, dados)
+        )
 
     def buscar_restaurante(self, restaurante_id: int) -> Restaurante:
         return self._controlador_restaurante.buscar_por_id(restaurante_id)
@@ -265,43 +249,36 @@ class FacadeSingletonController:
         return self._controlador_restaurante.listar_todos(filtro)
 
     def atualizar_restaurante(
-        self,
-        restaurante_id: int,
-        dados: DadosRestaurante,
+        self, restaurante_id: int, dados: DadosRestaurante
     ) -> Restaurante:
-        comando = ComandoAtualizarRestaurante(
-            self._controlador_restaurante, restaurante_id, dados
+        return self._invocador.executar(
+            ComandoAtualizarRestaurante(
+                self._controlador_restaurante, restaurante_id, dados
+            )
         )
-        restaurante_atualizado = comando.executar()
-        # So uma atualizacao concluida com sucesso fica disponivel para desfazer.
-        self._ultima_atualizacao_restaurante = comando
-        return restaurante_atualizado
 
     def desfazer_ultima_atualizacao_restaurante(self) -> bool:
-        """Desfaz a ultima atualizacao de restaurante (RF19).
-
-        Retorna False quando nao ha atualizacao disponivel. Se a persistencia
-        falhar, o comando e mantido para permitir nova tentativa.
-        """
-        comando = self._ultima_atualizacao_restaurante
-        if comando is None:
-            return False
-
-        comando.desfazer()
-        self._ultima_atualizacao_restaurante = None
-        return True
+        """Desfaz a ultima atualizacao de restaurante (RF19); False se nao houver."""
+        return self._invocador.desfazer_ultimo(CHAVE_HISTORICO_RESTAURANTE)
 
     def ativar_restaurante(self, restaurante_id: int) -> Restaurante:
-        return self._controlador_restaurante.ativar(restaurante_id)
+        return self._invocador.executar(
+            ComandoAtivarRestaurante(self._controlador_restaurante, restaurante_id)
+        )
 
     def desativar_restaurante(self, restaurante_id: int) -> Restaurante:
-        return self._controlador_restaurante.desativar(restaurante_id)
+        return self._invocador.executar(
+            ComandoDesativarRestaurante(self._controlador_restaurante, restaurante_id)
+        )
 
     def remover_restaurante(self, restaurante_id: int) -> bool:
-        removido = self._controlador_restaurante.remover(restaurante_id)
-        comando = self._ultima_atualizacao_restaurante
-        if removido and comando is not None and comando.restaurante_id == restaurante_id:
-            self._ultima_atualizacao_restaurante = None
+        removido = self._invocador.executar(
+            ComandoRemoverRestaurante(self._controlador_restaurante, restaurante_id)
+        )
+        if removido:
+            self._invocador.descartar_historico(
+                CHAVE_HISTORICO_RESTAURANTE, restaurante_id
+            )
         return removido
 
     def listar_notificacoes(self, usuario_id: int) -> List[Notificacao]:
