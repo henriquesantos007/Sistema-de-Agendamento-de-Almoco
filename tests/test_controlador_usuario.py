@@ -192,6 +192,48 @@ def test_deve_remover_usuario_com_sucesso(controlador):
     assert "não encontrado" in str(erro.value).lower()
 
 
+def test_falha_ao_persistir_remocao_preserva_estado_em_memoria_e_arquivo(
+    tmp_path,
+    monkeypatch,
+):
+    caminho = tmp_path / "usuarios.bin"
+    repositorio = RepositorioUsuariosArquivo(caminho)
+    validador = ValidadorUsuario([
+        ValidadorDadosObrigatorios(),
+        ValidadorPerfil(),
+        ValidadorLogin(),
+        ValidadorEmail(),
+        ValidadorEstudante(),
+    ])
+    controlador = ControladorUsuario(repositorio, validador)
+    usuario = controlador.cadastrar(DadosUsuario(
+        perfil="estudante",
+        nome="Ana Silva",
+        login="anasilva",
+        email="ana@example.com",
+        senha="Senha123!",
+        telefone="83999990001",
+        matricula="2026001",
+    ))
+
+    def falhar_salvamento():
+        raise ErroPersistencia("falha simulada")
+
+    monkeypatch.setattr(repositorio, "_salvar", falhar_salvamento)
+
+    with pytest.raises(ErroPersistencia, match="falha simulada"):
+        controlador.remover(usuario.id)
+
+    usuario_em_memoria = repositorio.buscar_por_id(usuario.id)
+    usuario_em_arquivo = RepositorioUsuariosArquivo(caminho).buscar_por_id(
+        usuario.id
+    )
+    assert usuario_em_memoria is usuario
+    assert usuario_em_arquivo is not None
+    assert usuario_em_arquivo.nome == "Ana Silva"
+    assert verificar_senha("Senha123!", usuario_em_arquivo.senha)
+
+
 def test_deve_retornar_erro_ao_remover_usuario_inexistente(controlador):
     # Act & Assert
     with pytest.raises(ValueError) as erro:
