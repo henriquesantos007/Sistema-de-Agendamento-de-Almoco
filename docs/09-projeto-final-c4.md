@@ -507,10 +507,16 @@ classDiagram
     RepositoriosMemoria <|-- RepositoriosArquivo
 
     style FacadeSingletonController fill:#fecaca,stroke:#b91c1c,stroke-width:2px,color:#111
+    style Main fill:#fff,stroke:#737373,stroke-width:2px,color:#111
+    style CLI fill:#fff,stroke:#737373,stroke-width:2px,color:#111
     style Comando fill:#fde68a,stroke:#b45309,stroke-width:2px,color:#111
     style ComandoDesfazivel fill:#fde68a,stroke:#b45309,stroke-width:2px,color:#111
     style ComandosSimples fill:#fde68a,stroke:#b45309,stroke-width:2px,color:#111
     style InvocadorComandos fill:#fde68a,stroke:#b45309,stroke-width:2px,color:#111
+    style ControladorUsuario fill:#bae6fd,stroke:#0369a1,stroke-width:2px,color:#111
+    style ControladorRestaurante fill:#99f6e4,stroke:#0f766e,stroke-width:2px,color:#111
+    style ServicoRelatorioAcesso fill:#f5d0fe,stroke:#a21caf,stroke-width:2px,color:#111
+    style CaixaNotificacoes fill:#99f6e4,stroke:#0f766e,stroke-width:2px,color:#111
     style ZeladorMementos fill:#fbcfe8,stroke:#be185d,stroke-width:2px,color:#111
     style ComandoAtualizarUsuario fill:#fde68a,stroke:#b45309,stroke-width:2px,color:#111
     style ComandoAtualizarRestaurante fill:#fde68a,stroke:#b45309,stroke-width:2px,color:#111
@@ -519,6 +525,9 @@ classDiagram
     style UsuarioMemento fill:#fbcfe8,stroke:#be185d,stroke-width:2px,color:#111
     style RestauranteMemento fill:#fbcfe8,stroke:#be185d,stroke-width:2px,color:#111
     style Usuario fill:#fbcfe8,stroke:#be185d,stroke-width:2px,color:#111
+    style Estudante fill:#fed7aa,stroke:#c2410c,stroke-width:2px,color:#111
+    style GestorRestaurante fill:#fed7aa,stroke:#c2410c,stroke-width:2px,color:#111
+    style Administrador fill:#fed7aa,stroke:#c2410c,stroke-width:2px,color:#111
     style Restaurante fill:#bbf7d0,stroke:#15803d,stroke-width:2px,color:#111
     style EstadoRestaurante fill:#bbf7d0,stroke:#15803d,stroke-width:2px,color:#111
     style EstadoAtivo fill:#bbf7d0,stroke:#15803d,stroke-width:2px,color:#111
@@ -536,6 +545,7 @@ classDiagram
     style ValidadorUsuarioBase fill:#e7e5e4,stroke:#44403c,stroke-width:2px,color:#111
     style ValidadorUsuario fill:#e7e5e4,stroke:#44403c,stroke-width:2px,color:#111
     style ValidadoresConcretos fill:#e7e5e4,stroke:#44403c,stroke-width:2px,color:#111
+    style ValidadorRestaurante fill:#e7e5e4,stroke:#44403c,stroke-width:2px,color:#111
     style FabricaUsuario fill:#fed7aa,stroke:#c2410c,stroke-width:2px,color:#111
     style TemplateRelatorioAcesso fill:#f5d0fe,stroke:#a21caf,stroke-width:2px,color:#111
     style RelatorioAcessoHTML fill:#f5d0fe,stroke:#a21caf,stroke-width:2px,color:#111
