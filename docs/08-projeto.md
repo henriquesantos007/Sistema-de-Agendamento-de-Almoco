@@ -527,7 +527,7 @@ detalhes dessas decisões estão nas ADRs de
 [Repository e Factory](./07-arquitetura/adr/0009-repository-e-factory-para-entidades-persistidas.md),
 do [Adapter de logging](./07-arquitetura/adr/0010-adapter-para-logging.md)
 e do [Template Method dos relatórios](./07-arquitetura/adr/0011-template-method-para-relatorios-de-acesso.md)
-e no [design da change relatorio-de-acessos](../openspec/changes/relatorio-de-acessos/design.md).
+e no [design da change relatorio-de-acessos](../openspec/changes/archive/2026-11-11-relatorio-de-acessos/design.md).
 
 ## CRUD de usuários: validação e persistência
 
