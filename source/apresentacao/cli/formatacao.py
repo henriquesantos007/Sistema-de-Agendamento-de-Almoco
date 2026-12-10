@@ -1,6 +1,6 @@
 """Formatacao das entidades para exibicao no terminal."""
 
-from datetime import time
+from datetime import datetime, time
 from typing import Iterable, Optional
 
 from source.dominio.usuarios import Perfil, normalizar_telefone
@@ -23,6 +23,10 @@ def formatar_telefone(telefone: Optional[str]) -> str:
 
 def formatar_horario(horario: Optional[time]) -> str:
     return horario.strftime("%H:%M") if horario else "Não informado"
+
+
+def formatar_data_hora(momento: Optional[datetime]) -> str:
+    return momento.strftime("%d/%m/%Y %H:%M") if momento else "Não informada"
 
 
 def linha_usuario(usuario) -> str:
@@ -68,3 +72,5 @@ def imprimir_restaurante(restaurante, titulo: str) -> None:
         f"{formatar_horario(restaurante.horario_limite_agendamento)}"
     )
     print(f"- status: {restaurante.status.value}")
+    # RF08: a consulta devolve tambem a data de cadastro.
+    print(f"- data de cadastro: {formatar_data_hora(restaurante.data_cadastro)}")
