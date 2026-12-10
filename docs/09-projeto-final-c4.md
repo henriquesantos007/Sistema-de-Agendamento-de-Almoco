@@ -16,9 +16,9 @@ Ao final há uma seção para cada padrão com o **nome**, a **lista de classes*
 | 🩷 Fúcsia `#f5d0fe` | Template Method | Sprint 4 |
 | 🟨 Âmbar `#fde68a` | Command | Sprint 5 |
 | 🌸 Rosa `#fbcfe8` | Memento | Sprint 5 |
-| 💚 Verde `#bbf7d0` | **State** | Projeto final |
-| 🩵 Turquesa `#99f6e4` | **Observer** | Projeto final |
-| 💧 Azul-claro `#bae6fd` | **Strategy** | Projeto final |
+| 💚 Verde `#bbf7d0` | **State** | Sprint 6 |
+| 🩵 Turquesa `#99f6e4` | **Observer** | Sprint 6 |
+| 💧 Azul-claro `#bae6fd` | **Strategy** | Sprint 6 |
 | 🟫 Pedra `#e7e5e4` | Composite | Revisão (projeto final) |
 | ⬜ Branco | Sem padrão (apoio) | — |
 
@@ -556,7 +556,7 @@ classDiagram
 
 ## Padrões de projeto implementados
 
-Para cada padrão: o nome, a lista de classes (com o papel de cada uma) e o objetivo de uso no projeto. Os três padrões novos do projeto final são **State**, **Observer** e **Strategy**. O **Composite** já constava na tabela de padrões e foi corrigido na revisão final.
+Para cada padrão: o nome, a lista de classes (com o papel de cada uma) e o objetivo de uso no projeto. Os três padrões novos da Sprint 6 são **State**, **Observer** e **Strategy**. O **Composite** já constava na tabela de padrões e foi corrigido na revisão final.
 
 ### 1. Facade 🟥
 - **Classes:** `FacadeSingletonController` (fachada); por trás dela, `ControladorUsuario`, `ControladorRestaurante`, `ServicoRelatorioAcesso`, `CaixaNotificacoes` e os comandos.
@@ -602,17 +602,17 @@ Para cada padrão: o nome, a lista de classes (com o papel de cada uma) e o obje
 - **Objetivo:** guardar o estado anterior à última atualização sem expor os atributos internos da entidade. Como os controladores alteram as entidades no lugar, o memento guardado pelo zelador é o **único** registro do estado anterior. Os comandos não guardam o objeto nem o memento: para desfazer, buscam a entidade pelo id e recebem o memento do zelador. O memento rejeita restauração em outra classe ou em outro identificador.
 - **Decisão:** [ADR-0018](./07-arquitetura/adr/0018-command-em-toda-a-fachada.md), que revisa os [ADR-0012](./07-arquitetura/adr/0012-command-e-memento-para-desfazer.md) e [ADR-0013](./07-arquitetura/adr/0013-desfazer-atualizacao-de-restaurante.md).
 
-### 10. State 💚 — novo no projeto final
+### 10. State 💚 — novo na Sprint 6
 - **Classes:** `Restaurante` (*Context*); `EstadoRestaurante` (interface); `EstadoAtivo`, `EstadoInativo` e `EstadoPendente` (estados concretos).
 - **Objetivo:** concentrar em cada status do restaurante as transições permitidas (ativar e desativar) e as regras que dependem dele, como "só restaurante ativo aceita novo gestor", em vez de `if` sobre o status espalhados pelo código (RF20).
 - **Decisão:** [ADR-0014](./07-arquitetura/adr/0014-state-para-status-do-restaurante.md).
 
-### 11. Observer 🩵 — novo no projeto final
+### 11. Observer 🩵 — novo na Sprint 6
 - **Classes:** `PublicadorEventosRestaurante` (*Subject*, em `ControladorRestaurante.eventos`); `ObservadorRestaurante` (interface); `NotificadorGestores` e `ObservadorLogRestaurante` (observadores concretos); `EventoRestaurante` (dado publicado); `CaixaNotificacoes`.
 - **Objetivo:** avisar os gestores vinculados e registrar no log cada mudança gravada em um restaurante (atualização, ativação, desativação, remoção e desfazimento), sem acoplar o controlador a quem se interessa pela mudança. Atende ao item "notificações" do documento de visão (RF21).
 - **Decisão:** [ADR-0015](./07-arquitetura/adr/0015-observer-para-notificacoes-de-restaurante.md).
 
-### 12. Strategy 💧 — novo no projeto final
+### 12. Strategy 💧 — novo na Sprint 6
 - **Classes:** `EstrategiaFiltro` (interface); `SemFiltro`, `FiltroUsuarioPorPerfil`, `FiltroUsuarioPorStatus` e `FiltroRestaurantePorStatus` (estratégias concretas); `ControladorUsuario` e `ControladorRestaurante` (*Contexts* de `listar_todos`).
 - **Objetivo:** trocar o critério de listagem sem criar um método por critério na fachada e nos controladores. Atende ao caso de uso UC07 "Filtrar Usuários por Perfil/Status", previsto desde a Sprint 1, e ao filtro de restaurantes por status (RF22, RF23).
 - **Decisão:** [ADR-0016](./07-arquitetura/adr/0016-strategy-para-filtros-de-listagem.md).
