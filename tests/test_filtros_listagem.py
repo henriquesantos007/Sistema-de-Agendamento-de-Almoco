@@ -14,7 +14,11 @@ from source.aplicacao.filtros import (
     filtrar,
 )
 from source.aplicacao.usuarios import DadosUsuario
-from source.dominio.restaurantes import DadosRestaurante, StatusRestaurante
+from source.dominio.restaurantes import (
+    DadosRestaurante,
+    EstadoPendente,
+    StatusRestaurante,
+)
 from source.dominio.usuarios import Perfil, StatusUsuario
 from source.infraestrutura.persistencia.memoria import (
     RepositorioAcessosMemoria,
@@ -105,6 +109,16 @@ def test_deve_listar_restaurantes_por_status(fachada):
 
     assert [r.id for r in ativos] == [1, 3]
     assert [r.nome for r in inativos] == ["Sabor da Terra"]
+
+
+def test_deve_listar_restaurantes_pendentes(fachada):
+    fachada.buscar_restaurante(3)._mudar_estado(EstadoPendente())
+
+    pendentes = fachada.listar_restaurantes(
+        FiltroRestaurantePorStatus(StatusRestaurante.PENDENTE)
+    )
+
+    assert [r.id for r in pendentes] == [3]
 
 
 def test_listagem_sem_filtro_deve_continuar_trazendo_todos(fachada):

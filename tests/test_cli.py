@@ -166,6 +166,25 @@ def test_desfazer_usuario_sem_historico(monkeypatch, capsys, fachada):
             in capsys.readouterr().out)
 
 
+def test_menu_restaurante_consulta_deve_exibir_todos_os_dados(
+    monkeypatch, capsys, fachada
+):
+    """RF08: a consulta devolve nome, localizacao, telefone, horario limite,
+    status e data de cadastro."""
+    digitar(monkeypatch, "1")
+
+    menu_restaurantes.buscar(fachada)
+
+    saida = capsys.readouterr().out
+    assert "- nome: Restaurante do CI" in saida
+    assert "- localização: CI" in saida
+    assert "- telefone: (83) 97777-0000" in saida
+    assert "- horário limite de agendamento: 10:00" in saida
+    assert "- status: ATIVO" in saida
+    data_cadastro = fachada.buscar_restaurante(1).data_cadastro
+    assert f"- data de cadastro: {data_cadastro:%d/%m/%Y %H:%M}" in saida
+
+
 def test_menu_restaurante_deve_atualizar_e_desfazer(monkeypatch, capsys, fachada):
     digitar(monkeypatch, "1", "RU do CI", "", "", "", "11:30")
     menu_restaurantes.atualizar(fachada)
